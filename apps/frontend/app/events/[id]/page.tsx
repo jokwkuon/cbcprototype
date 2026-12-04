@@ -1,0 +1,72 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Shell } from '../../../components/shell';
+import { PageHeader } from '../../../components/ui';
+import { crmContext } from '../../../lib/crm-context';
+import { localDate } from '../../../lib/presentation';
+import { changeRegistration } from '../actions';
+
+type Registration = {
+  contact_id: string;
+  cancelled_at: string | null;
+  checked_in_at: string | null;
+  contacts: { first_name: string; last_name: string } | null;
+};
+
+const messages: Record<string, string> = {
+  saved: 'Registration updated.',
+  'already-registered': 'This person already has a registration.',
+  'save-failed': 'The registration could not be updated. Check its current status and try again.',
+};
+
+export default async function EventPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ q?: string; result?: string }>;
+}) {
+  const { id } = await params;
+  const { q = '', result } = await searchParams;
+  const { client, canWrite } = await crmContext();
+  const { data: event, error } = await client.from('event_instances').select('id,name,starts_at,venue,capacity')
+    .eq('id', id).maybeSingle();
+  if (error) throw new Error('Unable to load this event.');
+  if (!event) notFound();
+  const search = q.trim().slice(0, 80).replaceAll(/[%_\\]/g, '');
+  const [registrations, contacts] = canWrite ? await Promise.all([
+    client.from('event_registrations').select('contact_id,cancelled_at,checked_in_at,contacts(first_name,last_name)')
+      .eq('event_id', id).order('registered_at').order('contact_id').limit(100).overrideTypes<Registration[], { merge: false }>(),
+    search ? client.from('contacts').select('id,first_name,last_name')
+      .ilike('last_name', `%${search}%`).order('last_name').order('id').limit(20) : null,
+  ]) : [null, null];
+
+  const action = changeRegistration.bind(null, id);
+  return <Shell>
+    <PageHeader title={event.name} action={<Link className="button button-secondary" href="/events">All events</Link>} />
+    <p><time dateTime={event.starts_at}>{localDate(event.starts_at, true)} Calgary time</time>{event.venue && ` · ${event.venue}`}
+      {event.capacity !== null && ` · Capacity ${event.capacity}`}</p>
+    {result && Object.hasOwn(messages, result) && <p role={result === 'saved' ? 'status' : 'alert'}>{messages[result]}</p>}
+    {canWrite && <section className="card p-5 my-5">
+      <h2>Registrations and check-in</h2>
+      <form className="flex gap-3 my-4">
+        <label>Find a contact by last name<input name="q" required maxLength={80} defaultValue={q} /></label>
+        <button type="submit">Search contacts</button>
+      </form>
+      {contacts?.error && <p role="alert">Contacts could not be loaded.</p>}
+      {contacts?.data && (contacts.data.length ? <form action={action} className="flex gap-3 my-4">
+        <label>Contact<select aria-label="Contact" name="contact" required>{contacts.data.map(contact =>
+          <option key={contact.id} value={contact.id}>{contact.first_name} {contact.last_name}</option>)}</select></label>
+        <button name="action" value="register" type="submit">Register contact</button>
+      </form> : <p>No matching contacts.</p>)}
+      {registrations?.error ? <p role="alert">Registrations could not be loaded.</p> : registrations?.data?.length ? <ul>
+        {registrations.data.map(row => <li className="follow-up-row" key={row.contact_id}>
+          <p><Link href={`/contacts/${row.contact_id}`}>{row.contacts?.first_name} {row.contacts?.last_name}</Link>
+            {' · '}{row.checked_in_at ? 'Checked in' : row.cancelled_at ? 'Cancelled' : 'Registered'}</p>
+          {!row.checked_in_at && !row.cancelled_at && <form className="flex flex-wrap gap-2" action={action}>
+            <input type="hidden" name="contact" value={row.contact_id} />
+            <button type="submit" name="action" value="check-in">Check in</button>
+            <button type="submit" name="action" value="cancel">Cancel registration</button>
+          </form>}
+        </li>)}
+      </ul> : <p>No registrations yet.</p>}
+    </section>}
+  </Shell>;
+}

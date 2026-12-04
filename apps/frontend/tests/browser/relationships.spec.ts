@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 const fixture = 'http://127.0.0.1:54339';
 async function prepare(page:Page) {
   await page.request.post(`${fixture}/__reset`);
-  await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/dashboard$/);
+  await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/home$/);
   await page.goto('/organizations/new');await page.getByLabel('Organization Name',{exact:true}).fill('Foxglove Community Partners');await page.getByRole('button',{name:'Save record',exact:true}).click();await expect(page.getByRole('heading',{name:'Foxglove Community Partners',exact:true})).toBeVisible();
   return page.url().split('/').pop()!;
 }

@@ -3,7 +3,7 @@ import {test,expect} from '@playwright/test';
 const api='http://127.0.0.1:54339';
 test('REQ-001/002/005/008 bounded search, server paging, personal queue and request auth reuse',async({page,request})=>{
   await request.post(`${api}/__reset`);
-  await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/dashboard$/);
+  await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/home$/);
   await page.goto('/organizations/new');await page.getByLabel('Organization Name',{exact:true}).fill('Juniper Vale Partners');await page.getByRole('button',{name:'Save record',exact:true}).click();
   await page.goto('/organizations?q=Juniper');await expect(page.locator('a[data-record]')).toHaveCount(1);
   await page.goto('/organizations?q=Juniper&page=999');await expect(page.locator('a[data-record]')).toHaveCount(1);await expect(page.getByRole('button',{name:'Next page'})).toBeDisabled();

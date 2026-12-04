@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 async function signIn(page: Page, role: string) {
   await page.goto("/login"); await page.getByLabel("Email",{exact:true}).fill(`${role}@example.test`);
   await page.getByLabel("Password",{exact:true}).fill("synthetic-test-password"); await page.getByRole("button",{name:"Sign in",exact:true}).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/home$/);
 }
 test.beforeEach(async({request})=>{await request.post("http://127.0.0.1:54339/__reset");});
 test("REQ-001/002: create, read, update, linked navigation and inline validation",async({page})=>{
@@ -77,6 +77,6 @@ for(const role of ["finance","viewer"]){test(`REQ-008: ${role} has no create con
 test("REQ-008: anonymous redirect and mobile navigation",async({page})=>{
  await page.goto("/organizations");await expect(page).toHaveURL(/\/login$/);
  await signIn(page,"admin");await page.setViewportSize({width:390,height:844});
- await page.getByRole("button",{name:"Open navigation",exact:true}).click();await page.getByRole("navigation",{name:"Mobile navigation"}).getByRole("link",{name:"Contacts",exact:true}).click();
+ await page.getByRole("button",{name:"Open navigation",exact:true}).click();await page.getByRole("navigation",{name:"Mobile navigation"}).getByRole("link",{name:"Directory",exact:true}).click();await page.getByRole("link",{name:/People/}).click();
  await expect(page.getByRole("heading",{name:"Contacts",exact:true})).toBeVisible();
 });

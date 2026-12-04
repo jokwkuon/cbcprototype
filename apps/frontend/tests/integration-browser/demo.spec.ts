@@ -8,7 +8,7 @@ const records=JSON.parse(readFileSync(resolve(privateDirectory,"records.json"),"
 async function signIn(page:Page,role:string){
  const account=accounts.find(account=>account.role===role)!;
  await page.goto("/login");await page.getByLabel("Email",{exact:true}).fill(account.email);await page.getByLabel("Password",{exact:true}).fill(account.password);
- await page.getByRole("button",{name:"Sign in",exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
+ await page.getByRole("button",{name:"Sign in",exact:true}).click();await expect(page).toHaveURL(/\/home$/);
 }
 test("REQ-001/002/005/008: real Auth and complete record/relationship/action workflow",async({page})=>{
  await signIn(page,"admin");

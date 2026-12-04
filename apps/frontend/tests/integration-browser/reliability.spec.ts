@@ -11,7 +11,7 @@ const directory=resolve(__dirname,'../../../../.local/cbc-test');
 const accounts=JSON.parse(readFileSync(resolve(directory,'accounts.json'),'utf8'));
 async function signIn(page:Page) {
  const a=accounts.find((a:{role:string})=>a.role==='admin');
- await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(a.email);await page.getByLabel('Password',{exact:true}).fill(a.password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/dashboard$/);
+ await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(a.email);await page.getByLabel('Password',{exact:true}).fill(a.password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/home$/);
 }
 test('REQ-008: refresh rotation, parallel requests, reload, navigation and logout',async({page,context})=>{
  await signIn(page);
@@ -38,7 +38,7 @@ test('REQ-008: refresh rotation, parallel requests, reload, navigation and logou
  const results=await Promise.all(Array.from({length:8},()=>page.request.get('/api/search?q=Prairie')));
  expect(results.every(r=>r.ok())).toBeTruthy();
  await page.reload();await expect(page).toHaveURL(/dashboard$/);
- await page.getByRole('link',{name:'Organizations',exact:true}).first().click();await expect(page).toHaveURL(/organizations/);
+ await page.getByRole('link',{name:'Directory',exact:true}).click();await page.getByRole('link',{name:/Organizations/}).click();await expect(page).toHaveURL(/organizations/);
  await page.getByLabel('Account menu',{exact:true}).click();await page.getByRole('button',{name:'Sign out',exact:true}).click();await expect(page).toHaveURL(/login$/);
  await page.goto('/dashboard');await expect(page).toHaveURL(/login$/);
 });

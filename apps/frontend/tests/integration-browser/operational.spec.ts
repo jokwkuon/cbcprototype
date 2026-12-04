@@ -5,7 +5,7 @@ const local=(process.env.CBC_DEMO_DIRECTORY || resolve(__dirname,'../../../../.l
 const accounts=JSON.parse(readFileSync(resolve(local,'accounts.json'),'utf8'));
 test('REQ-001/002/005/008 operational search, out-of-range paging and desktop/mobile evidence',async({page})=>{
  const account=accounts.find((a:{role:string})=>a.role==='admin');
- await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(account.email);await page.getByLabel('Password',{exact:true}).fill(account.password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/dashboard$/);
+ await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(account.email);await page.getByLabel('Password',{exact:true}).fill(account.password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/home$/);
  await page.goto('/organizations?q=Prairie%20Lantern&page=999999');await expect(page.locator('a[data-record]')).not.toHaveCount(0);await expect(page.getByRole('button',{name:'Next page',exact:true})).toBeDisabled();
  const search=await page.request.get('/api/search?q=Amara%20Okafor');expect(search.ok()).toBeTruthy();const result=await search.json();expect(result.results.some((r:{name:string})=>r.name==='Amara Okafor')).toBeTruthy();
  const output=resolve(local,'operational-upgrade');mkdirSync(output,{recursive:true,mode:0o700});chmodSync(output,0o700);

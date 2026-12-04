@@ -1,7 +1,12 @@
-export const navigation=[
- {group:'Overview',items:[{href:'/dashboard',label:'Dashboard',icon:'dashboard'}]},
- {group:'Relationships',items:[{href:'/organizations',label:'Organizations',icon:'organizations'},{href:'/contacts',label:'Contacts',icon:'contacts'},{href:'/giving',label:'Sponsorship & Giving',icon:'giving'},{href:'/activities',label:'Activities & Follow-Ups',icon:'activities'},{href:'/interests',label:'Sponsor Interests',icon:'interests'}]},
- {group:'Programs',items:[{href:'/programs',label:'Programs & Recipients',icon:'programs'},{href:'/mentorship',label:'Mentorship',icon:'mentorship'}]},
- {group:'Community',items:[{href:'/membership',label:'Membership',icon:'membership'},{href:'/documents',label:'Documents',icon:'documents'},{href:'/reports',label:'Reports',icon:'reports'}]},
- {group:'Administration',items:[{href:'/settings',label:'Settings',icon:'settings'}]},
+export const navigation = [
+  { group: 'Workspace', items: [
+    { href: '/home', label: 'Home', icon: 'dashboard', routes: ['/dashboard', '/activities'] },
+    { href: '/directory', label: 'Directory', icon: 'contacts', routes: ['/contacts', '/organizations', '/membership'] },
+    { href: '/programs', label: 'Programs', icon: 'programs', routes: ['/mentorship'] },
+    { href: '/events', label: 'Events', icon: 'calendar', routes: [] },
+    { href: '/giving', label: 'Funding', icon: 'giving', routes: ['/interests'] },
+    { href: '/files', label: 'Files', icon: 'documents', routes: ['/documents'] },
+    { href: '/analytics', label: 'Analytics', icon: 'reports', routes: ['/reports'] },
+    { href: '/settings', label: 'Settings', icon: 'settings', routes: [] },
+  ] },
 ];

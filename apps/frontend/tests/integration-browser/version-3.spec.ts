@@ -14,7 +14,7 @@ let admin:SupabaseClient, orgId:string, contactId:string;
 async function login(page:Page,role='admin') {
   const account = accounts.find(a => a.role === role)!;
   await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(account.email);await page.getByLabel('Password',{exact:true}).fill(account.password);
-  await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/dashboard$/);
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/home$/);
 }
 test.beforeAll(async() => {
   admin = createClient(status.env.API_URL,status.env.ANON_KEY,{auth:{persistSession:false}});

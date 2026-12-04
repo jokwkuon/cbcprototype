@@ -422,3 +422,41 @@ input::placeholder {
   .mobile-drawer nav { display:flex; flex-direction:column; gap:4px; }
   .mobile-drawer .nav-item { font-size:15px; }
 }
+
+/* CBC Workspace brand surfaces */
+:root {
+  --cbc-bg: #f6f5f1;
+  --cbc-ink: #211d17;
+  --cbc-muted: #59534a;
+  --cbc-primary: #765000;
+  --cbc-primary-hover: #624300;
+  --cbc-sidebar: #111;
+  --cbc-border: #ded9cf;
+  --cbc-gold: #fecc66;
+}
+.brand { padding: 0 3px 20px; }
+.workspace-logo { width: 79px; height: auto; }
+.is-collapsed .workspace-logo { width: 42px; }
+.login-logo { width: 139px; height: auto; }
+.login-story, .mobile-drawer { background: #111; }
+.login-story .login-eyebrow, .login-features svg { color: var(--cbc-gold); }
+.nav-item:hover { background: #29251e; }
+.nav-item.is-active { background: var(--cbc-gold); color: #211d17; box-shadow: none; }
+.nav-item.is-active .nav-dot { background: #211d17; }
+.button-primary, .main-content form button[type=submit] {
+  background: var(--cbc-gold) !important;
+  border-color: var(--cbc-gold) !important;
+  color: #211d17 !important;
+}
+.button-primary:hover { background: #efb448 !important; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: #ac7411; }
+.home-columns { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; align-items: start; }
+@media (max-width: 800px) {
+  .home-columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .login-logo { width: 72px; }
+  .mobile-drawer nav { display: block; }
+}
+.main-content section.work-panel { border-left-color: #bd831d; }
+.work-panel nav a[aria-current=page] { color: #6b4800; background: #fff1d2; }
+.avatar { color: #614300; background: #f7e8c6; }
+.exec-money-bars > div { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) max-content; }

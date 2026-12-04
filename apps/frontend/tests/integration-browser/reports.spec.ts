@@ -6,7 +6,7 @@ import {createClient} from '@supabase/supabase-js';
 const local=(process.env.CBC_DEMO_DIRECTORY || resolve(__dirname,'../../../../.local/cbc-test'));
 const accounts=JSON.parse(readFileSync(resolve(local,'accounts.json'),'utf8')) as {email:string;password:string;role:string}[];
 const status=JSON.parse(readFileSync(resolve(local,'status.json'),'utf8'));
-async function login(page:Page,role:string){const a=accounts.find(a=>a.role===role)!;await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(a.email);await page.getByLabel('Password',{exact:true}).fill(a.password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);}
+async function login(page:Page,role:string){const a=accounts.find(a=>a.role===role)!;await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill(a.email);await page.getByLabel('Password',{exact:true}).fill(a.password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/home$/);}
 function value(page:Page,label:string){return page.locator('dl > div').filter({has:page.locator('dt').getByText(label,{exact:true})}).locator('dd');}
 let organization:string,empty:string,contribution:string,activity:string,opportunity:string;
 test.beforeAll(async()=>{
@@ -22,7 +22,7 @@ test.beforeAll(async()=>{
  opportunity=randomUUID();if((await c.from('opportunities').insert({id:opportunity,organization_id:organization,name:'Community scholarship partnership'})).error)throw new Error('Synthetic report opportunity setup failed.');
 });
 test('REQ-013: six report categories navigate; Financial report reconciles periods, balances and Giving links',async({page})=>{
- await login(page,'finance');await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Open navigation',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:'Reports',exact:true}).click();
+ await login(page,'finance');await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Open navigation',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:'Analytics',exact:true}).click();await page.getByRole('link',{name:'Existing reports',exact:true}).click();
  for(const title of ['Executive Performance','Sponsor Relationship','Scholarship Impact','Mentorship','Membership','Financial Performance'])await expect(page.locator('main').getByRole('link',{name:title,exact:true})).toBeVisible();
  for(const slug of ['executive','scholarship','mentorship','membership']){await page.goto(`/reports/${slug}`);await expect(page.getByRole('heading',{name:'Report overview',exact:true})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Report unavailable'})).toHaveCount(0);}
  await page.goto(`/reports/financial?year=2025&organization=${organization}`);

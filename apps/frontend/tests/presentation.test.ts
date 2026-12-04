@@ -11,6 +11,6 @@ test('REQ-008 visual token pairs meet WCAG AA normal text contrast',()=>{
  const css=readFileSync(new URL('../app/globals.css',import.meta.url),'utf8')+readFileSync(new URL('../app/visual-system.css',import.meta.url),'utf8');
  const token=(name:string)=>{const matches=[...css.matchAll(new RegExp(`--cbc-${name}:\\s*(#[0-9a-fA-F]{3,6})(?=[;}])`,'g'))];assert.ok(matches.length,name);let hex=matches.at(-1)![1].slice(1);if(hex.length===3)hex=hex.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)/255);};
  const luminance=(rgb:number[])=>rgb.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
- const pairs=[['ink','surface'],['muted','surface'],['muted','bg'],['surface','primary'],['surface','primary-hover'],['success','success-light'],['warning','warning-light'],['danger','danger-light'],['info','info-light']];
+ const pairs=[['ink','surface'],['ink','gold'],['muted','surface'],['muted','bg'],['surface','primary'],['surface','primary-hover'],['success','success-light'],['warning','warning-light'],['danger','danger-light'],['info','info-light']];
  for(const [fg,bg]of pairs){const a=luminance(token(fg)),b=luminance(token(bg)),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);assert.ok(ratio>=4.5,`${fg}/${bg}: ${ratio.toFixed(2)}:1`);}
 });

@@ -1,0 +1,51 @@
+import Link from 'next/link';
+import { ActionQueue } from '../../components/action-queue';
+import { Shell } from '../../components/shell';
+import { PageHeader } from '../../components/ui';
+import { crmContext } from '../../lib/crm-context';
+import { localDate } from '../../lib/presentation';
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ work?: string; workPage?: string }> }) {
+  const { client, canWrite, profile } = await crmContext();
+  const { work, workPage } = await searchParams;
+  const scope = work === 'team' || work === 'unassigned' ? work : 'mine';
+  const finance = profile.role === 'finance' || profile.role === 'admin';
+  const now = new Date().toISOString();
+  const [{ data: activities, error }, events] = await Promise.all([
+    client.from('activities').select('id,purpose,activity_type,occurred_at')
+      .lte('occurred_at', now).order('occurred_at', { ascending: false }).order('id').limit(4),
+    client.from('event_instances').select('id,name,starts_at').gte('starts_at', now)
+      .order('starts_at').order('id').limit(4),
+  ]);
+
+  return <Shell>
+    <PageHeader title="Home" subtitle={finance ? 'Review funding and upcoming work.' : 'See your upcoming work and recent interactions.'} />
+    <div className="dashboard-quick">
+      {canWrite && <Link className="button button-primary" href="/activities/new">Log an interaction</Link>}
+      {finance && <Link className="button button-primary" href="/giving/new">Record a contribution</Link>}
+      <Link className="button" href={finance ? '/reports/financial' : '/directory'}>{finance ? 'Financial report' : 'Find a relationship'}</Link>
+    </div>
+    <div className="home-columns">
+      <ActionQueue compact scope={scope} requestedPage={workPage} home />
+      <div>
+      <section className="card p-5 my-5">
+        <div className="section-title"><h2>Upcoming events</h2><Link href="/events">All events</Link></div>
+        {events.error ? <p role="alert">Upcoming events could not be loaded.</p> : events.data?.length ? <ul>
+          {events.data.map(event => <li className="follow-up-row" key={event.id}>
+            <Link href={`/events/${event.id}`}>{event.name}</Link><p>{localDate(event.starts_at)}</p>
+          </li>)}
+        </ul> : <p>No upcoming events.</p>}
+      </section>
+      <section className="card p-5 my-5">
+        <div className="section-title"><h2>Recent interactions</h2><Link href="/activities">View activities</Link></div>
+        {error ? <p role="alert">Recent interactions could not be loaded.</p> : activities?.length ? <ul>
+          {activities.map(activity => <li className="follow-up-row" key={activity.id}>
+            <Link href={`/activities/${activity.id}`}>{activity.purpose || activity.activity_type}</Link>
+            <p>{localDate(activity.occurred_at)}</p>
+          </li>)}
+        </ul> : <p>No recent interactions.</p>}
+      </section>
+      </div>
+    </div>
+  </Shell>;
+}

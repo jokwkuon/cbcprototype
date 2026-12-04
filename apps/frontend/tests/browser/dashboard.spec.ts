@@ -1,12 +1,12 @@
 import {test,expect,type Page} from '@playwright/test';
 const api='http://127.0.0.1:54339';
-async function login(page:Page){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);}
+async function login(page:Page){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/home$/);;await page.goto('/dashboard');}
 test.beforeEach(async({request})=>{await request.post(`${api}/__reset`);});
 function kpi(page:Page,label:string){return page.getByRole('region',{name:'Executive KPIs'}).locator('.metric-card').filter({has:page.getByText(label,{exact:true})});}
 test('REQ-006: successful empty dashboard retains zero counts and empty lists',async({page})=>{
  await login(page);
  await expect(kpi(page,'Sponsorship revenue').locator('p').last()).toHaveText('Unavailable');
- await expect(kpi(page,'Active sponsors').locator('p').last()).toHaveText('0');
+ await expect(kpi(page,'Active relationships').locator('p').last()).toHaveText('0');
  await expect(kpi(page,'Sponsor pipeline').locator('p').last()).toHaveText('Unavailable');
  await expect(kpi(page,'Renewal rate').locator('p').last()).toHaveText('Pending');
  await expect(kpi(page,'Active members').locator('p').last()).toHaveText('0');

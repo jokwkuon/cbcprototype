@@ -2,7 +2,7 @@ import { localDate } from "../../lib/presentation";
 import { test,expect,type Page,type APIRequestContext } from "@playwright/test";
 const api="http://127.0.0.1:54339";
 async function signIn(page:Page,role="admin") {
- await page.goto("/login");await page.getByLabel("Email",{exact:true}).fill(`${role}@example.test`);await page.getByLabel("Password",{exact:true}).fill("synthetic-test-password");await page.getByRole("button",{name:"Sign in",exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);
+ await page.goto("/login");await page.getByLabel("Email",{exact:true}).fill(`${role}@example.test`);await page.getByLabel("Password",{exact:true}).fill("synthetic-test-password");await page.getByRole("button",{name:"Sign in",exact:true}).click();await expect(page).toHaveURL(/\/home$/);
 }
 async function seed(request:APIRequestContext) {
  const auth=await (await request.post(`${api}/auth/v1/token?grant_type=password`,{data:{email:"admin@example.test",password:"synthetic-test-password"}})).json();

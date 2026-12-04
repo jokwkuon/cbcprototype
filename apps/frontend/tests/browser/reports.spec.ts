@@ -1,6 +1,6 @@
 import {test,expect,type Page} from '@playwright/test';
 const api='http://127.0.0.1:54339';
-async function login(page:Page){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/dashboard$/);}
+async function login(page:Page){await page.goto('/login');await page.getByLabel('Email',{exact:true}).fill('admin@example.test');await page.getByLabel('Password',{exact:true}).fill('synthetic-test-password');await page.getByRole('button',{name:'Sign in',exact:true}).click();await expect(page).toHaveURL(/\/home$/);}
 test.beforeEach(async({request})=>{await request.post(`${api}/__reset`);});
 test('REQ-013: empty report shows verified zeroes and receipt-empty state',async({page,request})=>{
  await login(page);await request.post(`${api}/__report-fixture`,{data:{}});await page.goto('/reports/financial?year=2025');
