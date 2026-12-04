@@ -9,6 +9,8 @@ if (process.env.NEXT_SERVER_ACTION_ALLOWED_ORIGINS) {
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ["pdfjs-dist"],
+  outputFileTracingIncludes: { "/api/document-imports": ["./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs"] },
   ...(process.env.CBC_NEXT_DIST ? { distDir: process.env.CBC_NEXT_DIST } : {}),
   experimental: { agentUpgrade: "security", serverActions: { allowedOrigins: [...allowedOrigins] } },
 };

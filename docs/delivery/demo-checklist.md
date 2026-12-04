@@ -262,3 +262,11 @@ REQ-001/002/004/005/006/008/009/010/011/012/013/014. [Verification](version-3-vi
 - [ ] Confirm durable recovery, staging acceptance, current hosted structural comparison and release approvals before live use.
 
 Executed evidence is in [the reliability ledger](version3-reliability-verification.md); unchecked acceptance/handoff steps remain open.
+
+### PDF import presentation
+
+- [x] Generate a fictional profile PDF and start a local Storage-enabled app.
+- [x] Observe upload, extraction, saved review, reopening and approval in Chromium.
+- [ ] Record the final browser suite result and CBC approval separately.
+
+See the [PDF import presentation guide](pdf-import-demo.md).

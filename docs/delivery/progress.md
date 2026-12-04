@@ -408,3 +408,7 @@ REQ-001/002/004/005/006/008/009/010/011/012/013/014; branch `feature/version3-vi
 ## Version 3 reliability increment
 
 REQ-001/002/004/005/006/007/008/013: [implementation findings](../audits/version3-engineering-remediation.md), [current executed evidence and limitations](version3-reliability-verification.md), [release/recovery](../architecture/release-and-recovery.md). Code presence, local runtime verification, screenshots, remote CI and CBC approval remain separately recorded. No production acceptance is implied.
+
+### Local PDF import
+
+REQ-001/002/004/008/012. The local migration and private bucket were verified on Supabase. The production build, TypeScript, lint, unit suite and local advisor command completed. The browser reached upload, persisted review, reopening and approval. The first browser run used the Storage service role to read CRM records and failed at the final database assertions. The verification uses authenticated CRM readers for those assertions. CBC approval and hosted deployment remain pending.

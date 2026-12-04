@@ -138,3 +138,10 @@ The locked proposal remains unchanged. Three additive canonical migrations now i
 All three domains enable RLS, grant only select/insert/update, protect identities/server metadata with invoker triggers and index relationship columns. Operational Admin/Staff versus Finance/Viewer boundaries and inactive/anonymous denial reuse existing profile-authorized roles. Documents narrows access by classification. No new security-definer or service-role reporting endpoint is introduced. ADR-016/017/018 document provisional business conventions.
 
 Reports reuse complete paginated invoker queries and exact cents. Dashboard summaries have explicit unavailable states. CSV exports use the same authenticated source/filter paths and neutralize spreadsheet formulas. Current field traceability/limitations and executed SQL/API/browser evidence are in delivery coverage/progress; source-code presence is not board acceptance. Existing seven migrations are preserved unchanged. New migration candidates were iterated locally before committing and validated from scratch after finalization; no existing hosted state/history was altered.
+
+
+## PDF import prototype
+
+REQ-001/002/004/008/012. `document_imports` stages the original filename, generated object path, MIME type, size, SHA-256, uploader, extraction and review state. A unique uploader and checksum key makes repeat uploads resumable. The approved import points to the existing `documents` row and the created entity. Approved field suggestions are cleared from staging.
+
+The `cbc-import-pdfs` bucket is private and has no browser object grants. The server checks the active uploader and current document visibility before serving an original. Review is owner-scoped under RLS. A transactional approval routine derives the actor from Supabase Auth and enforces the existing organization, contact and giving write-role boundaries. Finance approvals create the associated document metadata as part of the commitment transaction. The prototype supports one new record per PDF. CBC source mapping, sensitive-document controls and hosting approval remain open. See the [PDF import walkthrough](../delivery/pdf-import-demo.md).

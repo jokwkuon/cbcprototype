@@ -10,5 +10,5 @@ export default defineConfig({
  testDir:"./tests/integration-browser",workers:1,fullyParallel:false,timeout:60000,
  reporter:[["./tests/integration-reporter.ts"]],outputDir:resolve(privateDirectory,"browser-results"),
  use:{baseURL:"http://127.0.0.1:3142",headless:true,screenshot:"off",trace:"off",video:"off"},
- webServer:{command:"npm run build && npm run start -- --hostname 127.0.0.1 --port 3142",port:3142,timeout:120000,reuseExistingServer:false,env:{NODE_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:status.env.API_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY:status.env.ANON_KEY}},
+ webServer:{command:"npm run build && npm run start -- --hostname 127.0.0.1 --port 3142",port:3142,timeout:120000,reuseExistingServer:false,env:{NODE_ENV:"production",NEXT_PUBLIC_SUPABASE_URL:status.env.API_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY:status.env.ANON_KEY,SUPABASE_SERVICE_ROLE_KEY:status.env.SERVICE_ROLE_KEY}},
 });

@@ -111,7 +111,7 @@ Click **Membership**.
 
 Retention and renewal risk are not scored.
 
-Click **Documents**. **Prairie Lantern Partnership Agreement** is an internal record, version 1, linked to the sponsor. The page says files are not stored yet. Staff can keep the name, type, dates and who may see the record. They cannot upload the PDF in this demonstration.
+Click **Documents**. **Prairie Lantern Partnership Agreement** is an internal metadata record, version 1, linked to the sponsor. For the PDF upload, review and approval demonstration, follow the [fictional PDF import walkthrough](pdf-import-demo.md).
 
 ## A report, then the export
 
