@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Icon } from '../../../components/icons';
 import { Button, Card, Pill } from '../../../components/ui';
@@ -38,7 +37,6 @@ export function PdfImport({ recent, initial, preferred, targets, orgs }: {
   targets: ImportTarget[];
   orgs: { id: string; name: string }[] | null;
 }) {
-  const router = useRouter();
   const [draft, setDraft] = useState(initial);
   const [target, setTarget] = useState<ImportTarget>(initial?.target ?? preferred ?? targets[0]);
   const [values, setValues] = useState(() => suggested(initial));
@@ -97,7 +95,6 @@ export function PdfImport({ recent, initial, preferred, targets, orgs }: {
       if (work.current === operation) {
         extraction.current = null;
         setBusy('');
-        router.refresh();
       }
     }
   }
@@ -127,7 +124,6 @@ export function PdfImport({ recent, initial, preferred, targets, orgs }: {
       upload.current = null;
       setProgress(null);
       if (!pausing.current) setBusy('');
-      router.refresh();
     }
   }
 
@@ -152,7 +148,6 @@ export function PdfImport({ recent, initial, preferred, targets, orgs }: {
       extraction.current = null;
       pausing.current = false;
       setBusy('');
-      router.refresh();
     }
   }
 
@@ -171,7 +166,7 @@ export function PdfImport({ recent, initial, preferred, targets, orgs }: {
       show(await request(current, action, { target, values }));
       if (action === 'save') setNotice('Review saved. You can close this page and return later.');
     } catch (cause) { setError((cause as Error).message); }
-    finally { setBusy(''); router.refresh(); }
+    finally { setBusy(''); }
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
