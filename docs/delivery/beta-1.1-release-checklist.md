@@ -5,7 +5,7 @@
 - [x] Confirm base commit, fetch origin and preserve existing working-tree edits.
 - [x] Recheck hosted migration inventory and security advisor without writes.
 - [x] Identify the Verification #25 assertion and reproduce it on local Chromium.
-- [ ] Verify the PDF import correction in GitHub Actions.
+- [x] Verify the PDF import correction in GitHub Actions.
 - [ ] Enforce workspace permissions, review classifications, verify immediate revocation and complete account administration.
 - [ ] Complete staff workflows and security acceptance tests with synthetic personas.
 - [ ] Complete a staging schema comparison, data preservation check, database and object restore drill, and account recovery verification.
@@ -13,7 +13,7 @@
 
 ## Demonstration
 
-Use the synthetic presentation instance and obtain credentials through the local operator from its mode-600 `.local/cbc-presentation/accounts.json`. Show Home and Directory, PDF review and approval, linked membership renewals, private file recovery and a Finance cash snapshot. Use fictional records throughout. See the [staff guide](beta-1.0-staff-guide.md) for existing workflows.
+Open [the local login](http://127.0.0.1:3141/login) and obtain synthetic credentials through the local operator from its mode-600 `.local/cbc-presentation/accounts.json`. Show Home and Directory, PDF review and approval, linked membership renewals, private file recovery and a Finance cash snapshot. Use fictional records throughout. See the [staff guide](beta-1.0-staff-guide.md) for existing workflows.
 
 ## Release and recovery
 

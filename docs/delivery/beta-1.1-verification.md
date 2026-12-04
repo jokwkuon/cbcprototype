@@ -24,3 +24,11 @@ Catalog counts and migration versions establish inventory drift. A full structur
 - The real Chromium rerun passed both PDF tests, including the Staff contact and Finance commitment journey. The complete run is tracked separately.
 - TypeScript and ESLint passed. Frontend unit tests passed 36 of 36. Dependency audit reported zero vulnerabilities. Fresh PostgreSQL 17 replay passed 299 assertions.
 - CBC test API/database use loopback 56421/56422 and presentation uses 55421/55422. Media Engine runs in separate Docker services on 54321–54324 and 54327, with n8n on 5678. The presentation stack started and applied pending local migrations successfully.
+
+## Verified application checkpoint
+
+[Verification run 47395096880](https://github.com/jokwkuon/cbcprototype/actions/runs/47395096880) passed frontend, database and integration on `5d8062461db7c21044fbc6592c6fc422b1ebdfc9`. Verification #25 had 60 browser passes and one failure. After the fix the full local Chromium run reported 61 passes, zero failures. A separate local production build for the presentation stack passed, and the login page returned HTTP 200. The local runs included the existing unstaged stylesheet changes. GitHub Actions verified the committed source independently.
+
+The database CI job includes the disposable PostgreSQL logical restore rehearsal. Real Auth/account recovery and private Storage restore remain outstanding. Existing real-browser checks include anonymous redirects, owner-private downloads, permission denials and immutable analytics snapshots. They do not establish workspace-specific access controls.
+
+The desktop and mobile dashboard screenshots were opened and inspected. Neither overflowed horizontally. The desktop sponsor pipeline card wraps its currency amount mid-number. The mobile view remains substantially longer than Home. The screenshots contain fictional records and remain in the private local verification directory.
