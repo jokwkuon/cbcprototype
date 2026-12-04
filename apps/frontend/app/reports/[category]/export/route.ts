@@ -1,3 +1,4 @@
+import {assignedWorkspaces} from '../../../../lib/assigned-workspaces';
 import {diagnostic} from '../../../../lib/diagnostics';
 import {crmContext} from '../../../../lib/crm-context';
 import {operationalReport,type ReportFilters} from '../../../../lib/operational-report';
@@ -12,7 +13,10 @@ export async function GET(request:Request,{params}:{params:Promise<{category:str
  let columns:string[],rows:unknown[][];
  if(category==='financial'){const r=await financialReport(client,filters);columns=['Receipt ID','Contribution ID','Received on','Amount CAD','Reference'];rows=r.periodReceipts.map(x=>[x.id,x.contribution_id,x.received_on,x.amount,x.reference]);}
  else if(category==='sponsor'){const r=await sponsorReport(client,filters.organization);columns=['Contribution ID','Contribution Date','Agreement Start','Agreement End','Renewal'];rows=r.records.map(x=>[x.id,x.contribution_date,x.agreement_start,x.agreement_end,x.renewal_date]);}
- else{const r=await operationalReport(client,category,filters as ReportFilters);columns=['Record ID',...r.columns];rows=r.rows.map(x=>[x.id,...x.values]);}
+ else{
+ const exportedWorkspaces=category==='mentorship'?(await assignedWorkspaces()).filter(w=>w.capabilities.includes('export')).map(w=>w.slug):undefined;
+ if(exportedWorkspaces?.length===0)return new Response(null,{status:403,headers});
+ const r=await operationalReport(client,category,filters as ReportFilters,exportedWorkspaces);columns=['Record ID',...r.columns];rows=r.rows.map(x=>[x.id,...x.values]);}
  if(rows.length>MAX_REPORT_ROWS)throw new Error('Export size limit');
  // All authorization, completeness and financial reconciliation finishes before
  // sending headers. Stream encoded rows with backpressure, not one giant CSV.

@@ -7,14 +7,28 @@ const status=readStatus(),operator=client(status.env.SERVICE_ROLE_KEY);
 const saved=existsSync(resolve(local,"accounts.json"))?accounts():[];
 const list=await operator.auth.admin.listUsers({page:1,perPage:100});check(!list.error,"Unable to list local demo Auth users.");
 const result=[];
-const displayNames={admin:"Morgan Hayes","staff-a":"Jordan Ellis","staff-b":"Simone Clarke",finance:"Evelyn Brooks",viewer:"Noah Bennett"};
-for(const [name,role] of [["admin","admin"],["staff-a","staff"],["staff-b","staff"],["finance","finance"],["viewer","viewer"]]){
+const displayNames={admin:"Morgan Hayes","staff-a":"Jordan Ellis","staff-b":"Simone Clarke",finance:"Evelyn Brooks",viewer:"Noah Bennett",unassigned:"Avery Brooks",leadership:"Renée Foster",scholarship:"Elise Martin"};
+for(const [name,role] of [["admin","admin"],["staff-a","staff"],["staff-b","staff"],["finance","finance"],["viewer","viewer"],["unassigned","staff"],["leadership","viewer"],["scholarship","staff"]]){
  const email=`cbc-demo-${name}@example.test`;let user=list.data.users.find(user=>user.email===email),record=saved.find(a=>a.email===email);
  if(user){check(user.user_metadata?.cbc_synthetic_demo===true&&record?.id===user.id,"Existing demo identity lacks matching private credentials; refuse to overwrite it.");}
  else{const password=randomBytes(24).toString("base64url")+"aA7!";const created=await operator.auth.admin.createUser({email,password,email_confirm:true,user_metadata:{full_name:displayNames[name],cbc_synthetic_demo:true}});check(!created.error&&created.data.user,"Local Auth user creation failed.");user=created.data.user;record={id:user.id,email,password,role,name};}
  const renamed=await operator.auth.admin.updateUserById(user.id,{user_metadata:{...user.user_metadata,full_name:displayNames[name]}});check(!renamed.error,"Demo account display name update failed.");
  result.push(record);privateWrite("accounts.json",result);
- sql(`update public.profiles set full_name='${displayNames[name]}',role='${role}',is_active=true where id='${uuid(user.id)}';`);
+ sql(`update public.profiles set full_name='${displayNames[name].replaceAll("'","''")}',role='${role}',is_active=true where id='${uuid(user.id)}';`);
+}
+// Explicit permissions for the existing synthetic integration personas only.
+sql(`insert into public.workspace_administrators(user_id) values ('${uuid(result[0].id)}') on conflict do nothing;`);
+for (const account of result.slice(0,5)) {
+ const writer=['admin','staff'].includes(account.role);
+ const permissions=writer?"'view','create','edit','export','restricted'":"'view','export','restricted'";
+ sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+ values ('mentorship','${uuid(account.id)}',array[${permissions}]::public.workspace_capability[])
+ on conflict (workspace_slug,user_id) do nothing;`);
+}
+for (const [name,scope] of [['leadership','leadership'],['scholarship','scholarship']]) {
+ const account=result.find(item=>item.name===name);
+ sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+ values ('${scope}','${uuid(account.id)}','{view}') on conflict do nothing;`);
 }
 const admin=await login("admin"),staff=result.filter(a=>a.role==="staff");
 const orgId="60000000-0000-4000-8000-000000000001",contactIds=["61000000-0000-4000-8000-000000000001","61000000-0000-4000-8000-000000000002"];
@@ -32,7 +46,7 @@ for(let index=0;index<taskNames.length;index++){
  check(!(await admin.from("tasks").upsert(task)).error,"Follow-up seed failed.");
 }
 privateWrite("records.json",{organizationId:orgId,contactIds,activityId:activity.data,taskCount:6,calendarDate:calendar.data});
-console.log("Seeded five real local Auth accounts, one organization, two contacts, one activity and six follow-ups. Passwords are private; no hosted data touched.");
+console.log("Seeded eight real local Auth accounts, one organization, two contacts, one activity and six follow-ups. Passwords are private; no hosted data touched.");
 await (await import('./seed-giving.mjs')).seedGiving();
 console.log('Seeded five contributions, four receipt records, two typed initiative references and one synthetic document link.');
 await (await import('./seed-interests.mjs')).seedInterests();

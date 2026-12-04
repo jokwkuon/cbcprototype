@@ -8,7 +8,7 @@ import type {Enrollment} from './program-data';
 export type ReportFilters={organization?:string|string[];program?:string|string[];cohort?:string|string[];status?:string|string[];q?:string|string[]};
 export type ReportRow={id:string;href:string;values:string[]};
 type Client=Awaited<ReturnType<typeof crmContext>>['client'];
-export async function operationalReport(client:Client,category:string,filters:ReportFilters){
+export async function operationalReport(client:Client,category:string,filters:ReportFilters, exportedWorkspaces?:string[]){
  const scope=await reportScope(client,filters.organization);
  for(const v of Object.values(filters))if(v!==undefined&&typeof v!=='string')throw new ReportFilterError('Use one value per filter.');
  const q=String(filters.q||'').toLowerCase(),status=String(filters.status||''),program=String(filters.program||''),cohort=String(filters.cohort||'');
@@ -25,7 +25,9 @@ export async function operationalReport(client:Client,category:string,filters:Re
   metrics=[['Recorded terms',records.length],...['Scheduled','Current term','Renewal overdue'].map(s=>[s,records.filter(r=>r.status===s).length] as [string,number])];
   pending='Retention, growth, Events Attended, Engagement Score and Renewal Risk: Definition pending. Terms are records, not deduplicated member counts. Fees are metadata, not revenue.';
  }else if(category==='mentorship'){
-  const records=(await pairs(client)).filter(r=>(!scope.organization||r.organization_id===scope.organization)&&(!program||r.program_id===program)&&(!cohort||r.cohort_id===cohort)&&(!status||r.status===status)&&match([r.mentor_name,r.mentee_name,r.program_name,r.cohort_label]));
+  const exportIds = exportedWorkspaces ? new Set((await readAll<{id:string}>((a,b)=>client.from('mentorship_pairs')
+    .select('id',{count:'exact'}).in('workspace_slug',exportedWorkspaces).order('id').range(a,b))).map(pair=>pair.id)) : null;
+  const records=(await pairs(client)).filter(r=>!exportIds||exportIds.has(r.id)).filter(r=>(!scope.organization||r.organization_id===scope.organization)&&(!program||r.program_id===program)&&(!cohort||r.cohort_id===cohort)&&(!status||r.status===status)&&match([r.mentor_name,r.mentee_name,r.program_name,r.cohort_label]));
   columns=['Mentor','Mentee','Program','Cohort','Status','Last Check-In','Completed Check-Ins','Mentor Satisfaction (raw)','Mentee Satisfaction (raw)','Next Action','Action Due'];
   rows=records.map(r=>({id:r.id,href:`/mentorship/${r.id}`,values:[r.mentor_name,r.mentee_name,r.program_name,r.cohort_label,r.status,r.last_checkin,r.checkins_completed,r.mentor_satisfaction,r.mentee_satisfaction,r.next_action,r.action_due_date].map(text)}));
   metrics=[['Pairings',records.length],['Recorded check-ins',records.reduce((n,r)=>n+Number(r.checkins_completed),0)]];pending='Pair Health and at-risk relationships: Definition pending. Satisfaction is latest recorded check-in feedback, not a score.';

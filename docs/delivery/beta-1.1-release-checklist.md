@@ -18,3 +18,9 @@ Open [the local login](http://127.0.0.1:3141/login) and obtain synthetic credent
 ## Release and recovery
 
 Before any separately authorized hosting change, use an isolated staging project with synthetic data. Record the exact App SHA, backend migration inventory, counts and policy results. Rehearse database and Storage restore together, verify restored Auth sessions and account recovery, then check permissions and financial amounts. Use private buckets, managed secrets, HTTPS, exact Auth redirect URLs, and an explicit production upload quarantine or disabled ingress. Confirm hosting region and residency with CBC. On rollback suspend affected writes if consistency is uncertain, use a previously tested compatible app artifact, and restore or forward-fix schema/data through an approved recovery plan. The [release and recovery guide](../architecture/release-and-recovery.md) covers operator responsibilities.
+
+## Sprint 2 checkpoint
+
+- [x] Implement workspace assignments, audited Settings controls and RLS for Mentorship pairings and check-ins.
+- [ ] Scope finance, program recipients and confidential document data. Close privileged RPC and export paths for those domains.
+- [ ] Verify invitation lifecycle and audit coverage, manager delegation, scoped events and tasks, and approval of the complete access matrix.

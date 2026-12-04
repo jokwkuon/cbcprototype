@@ -32,3 +32,13 @@ Catalog counts and migration versions establish inventory drift. A full structur
 The database CI job includes the disposable PostgreSQL logical restore rehearsal. Real Auth/account recovery and private Storage restore remain outstanding. Existing real-browser checks include anonymous redirects, owner-private downloads, permission denials and immutable analytics snapshots. They do not establish workspace-specific access controls.
 
 The desktop and mobile dashboard screenshots were opened and inspected. Neither overflowed horizontally. The desktop sponsor pipeline card wraps its currency amount mid-number. The mobile view remains substantially longer than Home. The screenshots contain fictional records and remain in the private local verification directory.
+
+## Sprint 2 workspace authorization
+
+The isolated test stack applied `20261204183518_workspace_authorization.sql`. Fresh PostgreSQL 17 replay passed the existing SQL suite plus 15 new authorization assertions, for 314 checks total.
+
+The new real-Chromium journey exercises Settings, Scholarship assignment and selection, cross-workspace denial, explicit Mentorship access, export denial, revocation on a previously signed-in PostgREST session and audit history. Two earlier reruns reached the authorization checks but failed on test expectations for a streamed 404 status and non-unique nested labels. Another rerun reached the audit history and exposed an incorrect label expectation. The tests retain the direct database assertions. The prior focused board suite passed all seven cases in the same build configuration.
+
+Desktop and mobile Settings screenshots were opened and inspected. The account and permissions controls fit both viewports. The synthetic screenshots remain under the local private test directory.
+
+The final focused authorization test passed with both viewport assertions. TypeScript, the production build and source ESLint passed. The local lint command excluded the generated presentation build directory.

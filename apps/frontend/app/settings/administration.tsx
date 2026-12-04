@@ -1,0 +1,134 @@
+import { crmContext } from '../../lib/crm-context';
+import { createSyntheticInvitation, manageAccess } from './actions';
+
+const capabilityOptions = [
+  ['create', 'Create records'], ['edit', 'Edit records'], ['export', 'Export reports'],
+  ['manage_members', 'Manage members'], ['restricted', 'Read restricted records'],
+] as const;
+
+export async function Administration({ notice }: { notice?: string }) {
+  const { client, user } = await crmContext();
+  const check = await client.rpc('is_workspace_admin');
+  if (check.data !== true) return null;
+  const [profiles, workspaces, assignments, audit, review] = await Promise.all([
+    client.from('profiles').select('id,full_name,role,is_active').order('full_name'),
+    client.from('workspaces').select('slug,name,archived').order('name'),
+    client.from('workspace_assignments').select('user_id,workspace_slug,capabilities'),
+    client.from('workspace_permission_audit').select('id,actor_id,occurred_at,entity,action,before_values,after_values')
+      .order('id', { ascending: false }).limit(15),
+    client.rpc('mentorship_review_queue'),
+  ]);
+  if (profiles.error || workspaces.error || assignments.error || audit.error || review.error) {
+    return <section className="card p-6"><h2>Account administration</h2><p role="alert">Administration could not be loaded.</p></section>;
+  }
+  const activeWorkspaces = workspaces.data.filter(workspace => !workspace.archived);
+  const names = new Map(profiles.data.map(profile => [profile.id, profile.full_name]));
+  return <section className="card p-6 my-5" id="administration">
+    <h2>Account administration</h2>
+    {notice === 'failed' ? <p role="alert">The change could not be saved. Check the fields and your permissions.</p>
+      : notice === 'invited' ? <p role="status">Synthetic invitation created.</p>
+      : notice === 'saved' ? <p role="status">Access updated.</p> : null}
+    <details className="my-4"><summary>Create synthetic invitation</summary>
+      <form action={createSyntheticInvitation} className="grid gap-3 my-3">
+        <label>Full name <input name="fullName" required maxLength={100}/></label>
+        <label>Synthetic email <input name="email" type="email" placeholder="avery@example.test" required/></label>
+        <button className="button" type="submit">Create invitation</button>
+      </form>
+    </details>
+    <h3>Users</h3>
+    {profiles.data.map(profile => <details key={profile.id} className="my-3">
+      <summary>{profile.full_name} · {profile.role} · {profile.is_active ? 'Active' : 'Inactive'}</summary>
+      {profile.id === user.id ? <p>Signed-in administrator</p> : <>
+        <form action={manageAccess} className="grid gap-3 my-3">
+          <input type="hidden" name="operation" value="account"/>
+          <input type="hidden" name="subject" value={profile.id}/>
+          <label>Account role <select name="role" defaultValue={profile.role}>
+            {['admin','staff','finance','viewer'].map(role => <option key={role}>{role}</option>)}
+          </select></label>
+          <label>Account status <select name="status" defaultValue={profile.is_active ? 'active' : 'inactive'}>
+            <option value="active">Active</option><option value="inactive">Inactive</option>
+          </select></label>
+          <button className="button" type="submit">Save account</button>
+        </form>
+        <h4>Workspace assignments</h4>
+        {activeWorkspaces.map(workspace => {
+          const assignment = assignments.data.find(item => item.user_id === profile.id && item.workspace_slug === workspace.slug);
+          return <details key={workspace.slug} className="my-2">
+            <summary>{workspace.name} · {assignment ? 'Assigned' : 'Unassigned'}</summary>
+            <form action={manageAccess} className="grid gap-2 my-3">
+              <input type="hidden" name="operation" value="assignment"/>
+              <input type="hidden" name="subject" value={profile.id}/>
+              <input type="hidden" name="scope" value={workspace.slug}/>
+              <fieldset><legend>Permissions</legend><p>Workspace access includes viewing.</p>
+                {capabilityOptions.map(([value,label]) => <label key={value} className="block">
+                  <input type="checkbox" name="capability" value={value} defaultChecked={assignment?.capabilities.includes(value)}/>{' '}{label}
+                </label>)}
+              </fieldset>
+              <div className="flex flex-wrap gap-2">
+                <button className="button" type="submit">Save workspace access</button>
+                {assignment && <button className="button" name="intent" value="revoke" type="submit">Revoke workspace access</button>}
+              </div>
+            </form>
+          </details>;
+        })}
+      </>}
+    </details>)}
+    <details className="my-4"><summary>Manage workspaces</summary>
+      {workspaces.data.map(workspace => <form key={workspace.slug} action={manageAccess} className="flex flex-wrap gap-2 my-3">
+        <input type="hidden" name="operation" value="workspace"/>
+        <input type="hidden" name="scope" value={workspace.slug}/>
+        <label>Workspace name <input name="workspaceName" defaultValue={workspace.name} required maxLength={100}/></label>
+        <label>Status <select name="status" defaultValue={workspace.archived ? 'inactive' : 'active'}>
+          <option value="active">Active</option><option value="inactive">Archived</option>
+        </select></label>
+        <button className="button" type="submit">Update workspace</button>
+      </form>)}
+      <form action={manageAccess} className="flex flex-wrap gap-2 my-3">
+        <input type="hidden" name="operation" value="workspace"/>
+        <label>New workspace name <input name="workspaceName" required maxLength={100}/></label>
+        <label>Short identifier <input name="scope" required pattern="[a-z][a-z0-9-]{0,63}" placeholder="community-outreach"/></label>
+        <button className="button" type="submit">Create workspace</button>
+      </form>
+    </details>
+    <details className="my-4"><summary>Records awaiting classification</summary>
+      {review.data.length === 0 && <p>No mentorship records are waiting for classification.</p>}
+      {review.data.map((record: { id: string; created_at: string }) => <form key={record.id} action={manageAccess} className="grid gap-2 my-3">
+        <input type="hidden" name="operation" value="mentorship_classification"/>
+        <input type="hidden" name="record" value={record.id}/>
+        <p>Mentorship record <code>{record.id}</code></p>
+        <label>Workspace <select name="scope" required defaultValue="">
+          <option value="" disabled>Choose an approved workspace</option>
+          {activeWorkspaces.map(workspace => <option value={workspace.slug} key={workspace.slug}>{workspace.name}</option>)}
+        </select></label>
+        <label>Confidentiality <select name="classification">
+          <option value="restricted">Restricted</option><option value="workspace">Workspace</option>
+        </select></label>
+        <button className="button" type="submit">Classify record</button>
+      </form>)}
+    </details>
+    <details className="my-4"><summary>Individual mentorship access</summary>
+      <form action={manageAccess} className="grid gap-2 my-3">
+        <input type="hidden" name="operation" value="mentorship_grant"/>
+        <label>User <select name="subject" required>
+          <option value="">Select a user</option>
+          {profiles.data.filter(profile => profile.is_active && profile.id !== user.id).map(profile =>
+            <option key={profile.id} value={profile.id}>{profile.full_name}</option>)}
+        </select></label>
+        <label>Pairing record ID <input name="record" required maxLength={36}/></label>
+        <div className="flex flex-wrap gap-2">
+          <button className="button" type="submit">Grant restricted access</button>
+          <button className="button" type="submit" name="intent" value="revoke">Revoke restricted access</button>
+        </div>
+      </form>
+    </details>
+    <details className="my-4"><summary>Recent administrative changes</summary>
+      <ul>{audit.data.map(event => <li key={event.id} className="my-2">
+        <time dateTime={event.occurred_at}>{new Date(event.occurred_at).toLocaleString('en-CA', { timeZone: 'America/Edmonton' })}</time>
+        {' · '}{names.get(event.actor_id) ?? 'Local operator'}{' · '}{event.entity.replaceAll('_', ' ')}{' · '}{event.action}
+        <details><summary>Change details</summary><pre className="whitespace-pre-wrap break-all">
+          {JSON.stringify({ before: event.before_values, after: event.after_values }, null, 2)}
+        </pre></details>
+      </li>)}</ul>
+    </details>
+  </section>;
+}
