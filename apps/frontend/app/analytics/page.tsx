@@ -17,8 +17,8 @@ export default async function AnalyticsPage({ searchParams }: {
   const finance = (profile.role === 'admin' || profile.role === 'finance')
     && (await client.rpc('finance_access', { capability: 'view' })).data === true;
   if (!finance) return <Shell>
-    <PageHeader title="Analytics Studio" action={<Link className="button button-secondary" href="/reports">Existing reports</Link>} />
-    <p>Explore the reports available to your account.</p><Link href="/reports">Browse reports</Link>
+    <PageHeader title="Analytics Studio" />
+    <p>Explore the reports available to your account.</p><div className="dashboard-quick"><Link className="button" href="/reports">Browse reports</Link><Link className="button" href="/analytics/events">Event attendance</Link></div>
   </Shell>;
 
   const today = await businessToday(client);
@@ -35,11 +35,10 @@ export default async function AnalyticsPage({ searchParams }: {
   const metric = snapshot?.definition ?? catalog.data;
   return <Shell>
     <PageHeader title="Analytics Studio" action={<Link className="button button-secondary" href="/reports">Existing reports</Link>} />
-    <p className="my-3"><Link href="/giving">Funding records</Link></p>
+    <nav className="dashboard-quick" aria-label="Analytics sections"><Link className="button" href="/giving">Funding records</Link><Link className="button" href="/analytics/events">Event attendance</Link></nav>
     <section className="card p-5 mb-5">
       <h2>Cash received</h2>
       {metric && <p>{metric.formula} {metric.date_basis} Metric version {metric.version}.</p>}
-      <p>Uses the existing demo receipt convention.</p>
       {params.error === 'save' && <p role="alert">The snapshot could not be saved.</p>}
       <form className="flex flex-wrap items-end gap-3 my-4">
         <label>Start date<input type="date" name="start" required defaultValue={start} /></label>

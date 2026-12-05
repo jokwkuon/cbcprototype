@@ -70,14 +70,17 @@ export async function updateEvent(id: string, form: FormData) {
   const venue = String(form.get('venue') ?? '').trim();
   const startsAt = String(form.get('startsAt') ?? '');
   const capacity = String(form.get('capacity') ?? '');
+  const reference = form.get('fundingReference');
   const timestamp = new Date(startsAt + 'Z');
   if (!name || name.length > 160 || venue.length > 240
+      || (reference && (typeof reference !== 'string' || !validId(reference)))
       || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAt) || !Number.isFinite(timestamp.valueOf())
       || timestamp.toISOString().slice(0, 16) !== startsAt || (capacity && !/^\d{1,9}$/.test(capacity))) {
     redirect(path + '?result=event-save-failed');
   }
   const result = await client.from('event_instances').update({
     name, venue: venue || null, starts_at: timestamp.toISOString(), capacity: capacity ? Number(capacity) : null,
+    ...(reference !== null ? { funding_reference_id: reference || null } : {}),
   }).eq('id', id).select('id').maybeSingle();
   if (result.error || !result.data) redirect(path + '?result=event-save-failed');
   revalidatePath('/home');

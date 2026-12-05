@@ -160,7 +160,7 @@ export async function Administration({ notice }: { notice?: string }) {
             <option key={profile.id} value={profile.id}>{profile.full_name}</option>)}
         </select></label>
         {kind === 'recipient' && <label>Workspace <select name="scope" required defaultValue="">
-          <option value="" disabled>Choose the user's workspace</option>
+          <option value="" disabled>Choose the user&apos;s workspace</option>
           {activeWorkspaces.map(workspace => <option value={workspace.slug} key={workspace.slug}>{workspace.name}</option>)}
         </select></label>}
         <RecordChoice records={kind === 'recipient' ? recipientChoices.data : records.filter(record => record.kind === kind && record.scope)}/>

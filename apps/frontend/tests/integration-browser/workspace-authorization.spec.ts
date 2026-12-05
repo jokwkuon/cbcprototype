@@ -202,6 +202,8 @@ test('REQ-008/010 program records and export data are checked at the PostgREST b
   expect(allowed.data?.id).toBe(enrollment);
   expect((await scholarship.from('program_recipients').select('id').eq('id', recipient)).data).toEqual([{ id: recipient }]);
   expect((await scholarship.from('program_enrollment_exports').select('id')).data).toEqual([]);
+  expect((await unassigned.from('programs').select('id')).data).toEqual([]);
+  expect((await unassigned.from('program_cohorts').select('id')).data).toEqual([]);
   expect((await unassigned.from('program_recipients').select('id')).data).toEqual([]);
   expect((await unassigned.from('program_enrollments').select('id')).data).toEqual([]);
   const aggregate = await unassigned.rpc('program_summary', { p_program_id: seed.programIds[0] });

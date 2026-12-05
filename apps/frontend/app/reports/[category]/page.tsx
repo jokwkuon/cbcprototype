@@ -13,7 +13,7 @@ export default async function Report({params,searchParams}:{params:Promise<{cate
   const {category}=await params, filters=await searchParams;
   const report=reportCategories.find(report=>report.slug===category);if(!report)notFound();
   const {client}=await crmContext();
-  return <Shell><Link href="/reports">← All reports</Link><PageHeader title={report.title} subtitle="Read-only board-demo report. Existing role restrictions and provisional business definitions apply."/>
+  return <Shell><Link href="/reports">← All reports</Link><PageHeader title={report.title}/>
     {category==="financial"?<Suspense key={JSON.stringify(filters)} fallback={<ReportLoading/>}><FinancialReport client={client} filters={filters}/></Suspense>:category==="sponsor"?<Suspense key={JSON.stringify(filters)} fallback={<ReportLoading/>}><SponsorReport client={client} organization={filters.organization}/></Suspense>:<Suspense key={JSON.stringify(filters)} fallback={<ReportLoading/>}><OperationalReport client={client} category={category} filters={filters}/></Suspense>}
   </Shell>;
 }

@@ -63,9 +63,32 @@ test('REQ-005/008/010 creates an event season and distinguishes registration fro
   await page.getByRole('button', { name: 'Check in', exact: true }).click();
   await expect(page.getByText(/ · Checked in$/)).toBeVisible();
 
+  const attendance = await api.from('event_attendance_summary')
+    .select('reservations,checked_in,cancellations').eq('id', eventId).single();
+  expect(attendance.error).toBeNull();
+  expect(attendance.data).toEqual({ reservations: 1, checked_in: 1, cancellations: 0 });
+  await page.goto('/analytics/events');
+  await expect(page.getByRole('heading', { name: 'Event attendance' })).toBeVisible();
+  await expect(page.getByRole('link', { name: eventName, exact: true }).first()).toBeVisible();
+  const exportRows = await api.from('event_attendance_exports').select('id').eq('id', eventId);
+  expect(exportRows.error).toBeNull();
+  const csv = await page.request.get('/analytics/events/export');
+  if (exportRows.data?.length) {
+    expect(csv.status()).toBe(200);
+    expect(await csv.text()).toContain(eventName);
+  } else {
+    expect([403, 404]).toContain(csv.status());
+    expect(await csv.text()).toBe('');
+  }
+
   const viewer = accounts.find(account => account.role === 'viewer')!;
   await api.auth.signOut();
   expect((await api.auth.signInWithPassword({ email: viewer.email, password: viewer.password })).error).toBeNull();
   expect((await api.from('event_registrations').select('contact_id').eq('event_id', eventId)).data).toEqual([]);
+  for (const view of ['event_attendance_summary', 'event_attendance_exports']) {
+    const denied = await api.from(view).select('id').eq('id', eventId);
+    expect(denied.error).toBeNull();
+    expect(denied.data).toEqual([]);
+  }
   expect((await api.from('event_registrations').insert({ event_id: eventId, contact_id: records.contactIds[1] })).error?.code).toBe('42501');
 });
