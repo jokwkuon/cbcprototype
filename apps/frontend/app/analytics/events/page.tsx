@@ -24,14 +24,27 @@ export default async function EventAnalytics({ searchParams }: { searchParams: P
         {categories.data?.map(item => <option key={item.name}>{item.name}</option>)}
       </select></label><button className="button">Apply filter</button>
     </form>
-    {error ? <p role="alert">Event attendance could not be loaded.</p> : data.length ? <div className="table-scroll report-values">
+    {error ? <p role="alert">Event attendance could not be loaded.</p> : data.length ? <>
+      <div className="table-scroll report-values hidden sm:block">
       <table><thead><tr><th>Event</th><th>Reserved</th><th>Checked in</th><th>Cancelled</th></tr></thead>
         <tbody>{data.map(event => <tr key={event.id}>
           <td><Link href={`/events/${event.id}`}>{event.name}</Link><p>{localDate(event.starts_at)} · {event.category}</p></td>
           <td>{event.reservations}</td><td>{event.checked_in}</td><td>{event.cancellations}</td>
         </tr>)}</tbody>
       </table>
-    </div> : <p>No event attendance records are available for this view.</p>}
+      </div>
+      <ul className="grid gap-3 sm:hidden" aria-label="Event attendance results">{data.map(event =>
+        <li className="card p-4" key={event.id}>
+          <Link href={`/events/${event.id}`} className="font-semibold">{event.name}</Link>
+          <p>{localDate(event.starts_at)} · {event.category}</p>
+          <dl className="grid grid-cols-3 gap-2 mt-3 text-sm">
+            <div><dt>Reserved</dt><dd className="font-semibold">{event.reservations}</dd></div>
+            <div><dt>Checked in</dt><dd className="font-semibold">{event.checked_in}</dd></div>
+            <div><dt>Cancelled</dt><dd className="font-semibold">{event.cancellations}</dd></div>
+          </dl>
+        </li>)}
+      </ul>
+    </> : <p>No event attendance records are available for this view.</p>}
     <p className="mt-4">Reservations include check-ins and exclude cancellations.</p>
   </Shell>;
 }

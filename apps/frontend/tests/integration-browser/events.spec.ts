@@ -70,6 +70,11 @@ test('REQ-005/008/010 creates an event season and distinguishes registration fro
   await page.goto('/analytics/events');
   await expect(page.getByRole('heading', { name: 'Event attendance' })).toBeVisible();
   await expect(page.getByRole('link', { name: eventName, exact: true }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileEvent = page.getByRole('list', { name: 'Event attendance results' }).getByRole('listitem')
+    .filter({ has: page.locator(`a[href="/events/${eventId}"]`) });
+  await expect(mobileEvent.getByText('Checked in', { exact: true })).toBeVisible();
+  await expect(mobileEvent.locator('dd')).toHaveText(['1', '1', '0']);
   const exportRows = await api.from('event_attendance_exports').select('id').eq('id', eventId);
   expect(exportRows.error).toBeNull();
   expect(exportRows.data).toEqual([]);
