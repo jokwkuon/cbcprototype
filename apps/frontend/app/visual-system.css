@@ -537,7 +537,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: #a
 
 /* Shared stakeholder surfaces */
 .brand { gap: 12px; padding: 0 5px 20px; }
-.workspace-logo { width: 52px; flex: 0 0 auto; }
+.workspace-logo { width: 52px; flex: 0 0 auto; border-radius: 8px; }
 .brand-name { font-size: 19px; line-height: 1; font-weight: 750; color: #fff; }
 .brand-name > span { font-size: 13px; color: #e2d6bf; font-weight: 500; margin-top: 5px; }
 .workspace-switcher > summary {
@@ -605,6 +605,13 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: #a
 .account-entry > summary[data-status=Invited]::before { background: var(--cbc-primary); }
 .account-entry[open] { background: #fdfbf6; }
 .account-entry form { max-width: 620px; }
+.account-entry h4 { margin-block: 14px 4px; font-weight: 700; }
+.account-entry details > summary { min-height: 42px; display: flex; align-items: center; padding-inline: 8px; border-top: 1px solid var(--cbc-border); }
+.account-entry .account-basics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.account-basics > button { grid-column: 1 / -1; justify-self: start; }
+@media (max-width: 600px) {
+  .account-entry .account-basics { grid-template-columns: minmax(0,1fr); }
+}
 .administration > details > summary { padding-block: 10px; border-top: 1px solid var(--cbc-border); font-weight: 600; }
 .file-picker { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 6px; min-height: 44px; }
 .file-picker > input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
@@ -616,7 +623,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: #a
 .directory-classification { color: var(--cbc-primary); }
 @media (max-width: 800px) {
   .home-columns { grid-template-columns: 1fr; gap: 12px; }
-  .home-welcome { gap: 12px; }
+  .home-welcome { gap: 10px; padding: 15px; }
+  .home-welcome .action-row .button { font-size: 13px; padding-inline: 10px; }
   .home-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .main-content .page-actions { align-self: start; }
   .workspace-header { gap: 8px; }

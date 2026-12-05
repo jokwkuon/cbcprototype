@@ -58,7 +58,7 @@ export async function Administration({ notice }: { notice?: string }) {
       return {id:profile.id, searchText:label, controls:<details name="admin-account" className="account-entry">
       <summary data-status={status}>{label}</summary>
       {profile.id === user.id ? <p>Signed-in administrator</p> : <>
-        <form action={manageAccess} className="grid gap-3 my-3">
+        <form action={manageAccess} className="account-basics grid gap-3 my-3">
           <input type="hidden" name="operation" value="account"/>
           <input type="hidden" name="subject" value={profile.id}/>
           <label>Account role <select name="role" defaultValue={profile.role}>

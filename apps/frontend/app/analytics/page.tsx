@@ -53,7 +53,7 @@ export default async function AnalyticsPage({ searchParams }: {
         <p className="mb-3">{snapshot ? `Archived on ${localDate(snapshot.generated_at, true)} · ${snapshot.period_start} to ${snapshot.period_end}` : 'Live results by month'}</p>
         {rows.length ? <>
           <RecordedChart label="Cash received by month" rows={rows.map(row => ({
-            label: row.month, value: Number(row.amount), display: money(row.amount),
+            label: new Intl.DateTimeFormat('en-CA',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(row.month + '-01T12:00:00Z')), value: Number(row.amount), display: money(row.amount),
           }))}/>
           <details className="metric-definition"><summary>Monthly receipt details</summary><div className="table-scroll report-values"><table>
           <thead><tr><th>Month</th><th>Cash received</th><th>Receipts</th></tr></thead>
