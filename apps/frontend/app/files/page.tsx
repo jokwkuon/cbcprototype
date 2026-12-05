@@ -37,7 +37,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
       {canUpload && <Link href="/documents/import">Review a PDF import</Link>}
     </nav>
     {result && Object.hasOwn(messages, result) && <p role={['unavailable', 'invalid'].includes(result) ? 'alert' : 'status'}>{messages[result]}</p>}
-    {canUpload && !trashed && <form method="post" encType="multipart/form-data" action="/api/workspace-files" className="flex flex-wrap gap-3 my-4">
+    {canUpload && !trashed && <form method="post" encType="multipart/form-data" action="/api/workspace-files" className="file-upload-form flex flex-wrap gap-3 my-4">
       <FileSelection/>
       <button type="submit">Upload</button>
     </form>}

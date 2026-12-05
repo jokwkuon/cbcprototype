@@ -665,6 +665,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: #a
   .main-content .financial-summary .summary-value dd { font-size: clamp(15px,2.2vw,21px); overflow-wrap: normal; }
 }
 @media (max-width: 420px) {
-  .file-selection { flex-basis: 100%; }
+  .main-content form.file-upload-form {
+    display: grid;
+    grid-template-columns: minmax(0,1fr);
+    align-items: start;
+  }
+  .main-content form.file-upload-form > button { justify-self: start; }
   .main-content .financial-summary .summary-value { padding-inline: 10px; }
 }
