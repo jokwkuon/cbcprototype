@@ -1,3 +1,4 @@
+import { FileSelection } from '../../components/file-selection';
 import { documentUploadsEnabled } from '../../lib/deployment';
 import Link from 'next/link';
 import { Shell } from '../../components/shell';
@@ -28,7 +29,7 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
   const { data, error } = await query;
 
   return <Shell>
-    <PageHeader title={trashed ? 'File trash' : 'Files'} subtitle="Private files uploaded by your account." />
+    <PageHeader title={trashed ? 'File trash' : 'Files'} subtitle="Files you upload are private to your account." />
     <nav aria-label="File views" className="mb-4 flex flex-wrap gap-4">
       <Link href="/files" aria-current={!trashed ? 'page' : undefined}>My files</Link>
       <Link href="/files?view=trash" aria-current={trashed ? 'page' : undefined}>Trash</Link>
@@ -37,10 +38,10 @@ export default async function FilesPage({ searchParams }: { searchParams: Promis
     </nav>
     {result && Object.hasOwn(messages, result) && <p role={['unavailable', 'invalid'].includes(result) ? 'alert' : 'status'}>{messages[result]}</p>}
     {canUpload && !trashed && <form method="post" encType="multipart/form-data" action="/api/workspace-files" className="flex flex-wrap gap-3 my-4">
-      <label>Upload PDF, PNG or JPEG<input name="file" type="file" accept=".pdf,.png,.jpeg,.jpg" required /></label>
+      <FileSelection/>
       <button type="submit">Upload</button>
     </form>}
-    <form className="flex gap-3 my-4">
+    <form className="flex flex-wrap gap-3 my-4">
       {trashed && <input type="hidden" name="view" value="trash" />}
       <label>Search filenames<input name="q" defaultValue={search} maxLength={120} /></label>
       <button type="submit">Search</button>

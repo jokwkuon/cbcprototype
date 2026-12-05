@@ -1,3 +1,4 @@
+import { AccountDirectory, PermissionPreset } from './account-directory';
 import { Delegation } from './delegation';
 import { RecordChoice } from './record-choice';
 import { hostedAuthOperator, syntheticAuthOperator } from '../../lib/synthetic-auth-admin';
@@ -37,7 +38,7 @@ export async function Administration({ notice }: { notice?: string }) {
   const pendingInvitations = new Set(authAccounts?.data?.users.filter(account =>
     account.invited_at && !account.email_confirmed_at).map(account => account.id));
   const names = new Map(profiles.data.map(profile => [profile.id, profile.full_name]));
-  return <section className="card p-6 my-5" id="administration">
+  return <section className="card home-panel my-5 administration" id="administration">
     <h2>Account administration</h2>
     {notice === 'failed' ? <p role="alert">The change could not be saved. Check the fields and your permissions.</p>
       : notice === 'sent' ? <p role="status">Invitation sent.</p>
@@ -51,8 +52,11 @@ export async function Administration({ notice }: { notice?: string }) {
       </form>
     </details>}
     <h3>Users</h3>
-    {profiles.data.map(profile => <details key={profile.id} className="my-3">
-      <summary>{profile.full_name} · {profile.role} · {profile.is_active ? pendingInvitations.has(profile.id) ? 'Invited' : 'Active' : 'Inactive'}</summary>
+    <AccountDirectory entries={profiles.data.map(profile => {
+      const status = profile.is_active ? pendingInvitations.has(profile.id) ? 'Invited' : 'Active' : 'Inactive';
+      const label = `${profile.full_name} · ${profile.role} · ${status}`;
+      return {id:profile.id, searchText:label, controls:<details name="admin-account" className="account-entry">
+      <summary data-status={status}>{label}</summary>
       {profile.id === user.id ? <p>Signed-in administrator</p> : <>
         <form action={manageAccess} className="grid gap-3 my-3">
           <input type="hidden" name="operation" value="account"/>
@@ -74,6 +78,7 @@ export async function Administration({ notice }: { notice?: string }) {
               <input type="hidden" name="operation" value="assignment"/>
               <input type="hidden" name="subject" value={profile.id}/>
               <input type="hidden" name="scope" value={workspace.slug}/>
+              <PermissionPreset/>
               <fieldset><legend>Permissions</legend><p>Workspace access includes viewing.</p>
                 {capabilityOptions.map(([value,label]) => <label key={value} className="block">
                   <input type="checkbox" name="capability" value={value} defaultChecked={assignment?.capabilities.includes(value)}/>{' '}{label}
@@ -87,7 +92,8 @@ export async function Administration({ notice }: { notice?: string }) {
           </details>;
         })}
       </>}
-    </details>)}
+    </details>};
+    })}/>
     <details className="my-4"><summary>Manage workspaces</summary>
       {workspaces.data.map(workspace => <form key={workspace.slug} action={manageAccess} className="flex flex-wrap gap-2 my-3">
         <input type="hidden" name="operation" value="workspace"/>
@@ -135,7 +141,7 @@ export async function Administration({ notice }: { notice?: string }) {
       {financeReview.data.map((record: { id: string }) => <form key={record.id} action={manageAccess} className="grid gap-2 my-3">
         <input type="hidden" name="operation" value="finance_classification"/>
         <input type="hidden" name="record" value={record.id}/>
-        <p>Funding commitment <code>{record.id}</code></p>
+        <p>Funding commitment awaiting Finance review</p>
         <button className="button" type="submit">Classify as restricted Finance</button>
       </form>)}
       {records.filter(record => record.kind === 'document' && !record.scope).map(record =>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RecordedChart } from '../../components/recorded-chart';
 import { Shell } from '../../components/shell';
 import { PageHeader } from '../../components/ui';
 import { crmContext } from '../../lib/crm-context';
@@ -17,7 +18,7 @@ export default async function AnalyticsPage({ searchParams }: {
   const finance = (profile.role === 'admin' || profile.role === 'finance')
     && (await client.rpc('finance_access', { capability: 'view' })).data === true;
   if (!finance) return <Shell>
-    <PageHeader title="Analytics Studio" />
+    <PageHeader title="Analytics Studio" subtitle="Review receipts, event attendance and the records behind each report." />
     <p>Explore the reports available to your account.</p><div className="dashboard-quick"><Link className="button" href="/reports">Browse reports</Link><Link className="button" href="/analytics/events">Event attendance</Link></div>
   </Shell>;
 
@@ -34,11 +35,12 @@ export default async function AnalyticsPage({ searchParams }: {
   const rows = (snapshot?.results ?? live?.data) as ReportRow[] | null;
   const metric = snapshot?.definition ?? catalog.data;
   return <Shell>
-    <PageHeader title="Analytics Studio" />
+    <PageHeader title="Analytics Studio" subtitle="Review receipts, event attendance and the records behind each report." />
     <nav className="dashboard-quick analytics-links" aria-label="Analytics sections"><Link className="button" href="/reports">Browse reports</Link><Link className="button" href="/giving">Funding records</Link><Link className="button" href="/analytics/events">Event attendance</Link></nav>
     <section className="card p-5 mb-5">
       <h2>Cash received</h2>
-      {metric && <p>{metric.formula} {metric.date_basis} Metric version {metric.version}.</p>}
+      <p>Recorded receipts grouped by month. Compare periods in the <Link href="/reports/financial">financial report</Link>.</p>
+      {metric && <details className="metric-definition"><summary>How cash received is calculated</summary><p>{metric.formula} {metric.date_basis} Metric version {metric.version}.</p></details>}
       {params.error === 'save' && <p role="alert">The snapshot could not be saved.</p>}
       <form className="flex flex-wrap items-end gap-3 my-4">
         <label>Start date<input type="date" name="start" required defaultValue={start} /></label>
@@ -49,10 +51,14 @@ export default async function AnalyticsPage({ searchParams }: {
       {live?.error && <p role="alert">Unable to calculate the report. Check the date range and try again.</p>}
       {rows && <>
         <p className="mb-3">{snapshot ? `Archived on ${localDate(snapshot.generated_at, true)} · ${snapshot.period_start} to ${snapshot.period_end}` : 'Live results by month'}</p>
-        {rows.length ? <div className="table-scroll report-values"><table>
+        {rows.length ? <>
+          <RecordedChart label="Cash received by month" rows={rows.map(row => ({
+            label: row.month, value: Number(row.amount), display: money(row.amount),
+          }))}/>
+          <details className="metric-definition"><summary>Monthly receipt details</summary><div className="table-scroll report-values"><table>
           <thead><tr><th>Month</th><th>Cash received</th><th>Receipts</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.month}><td>{row.month}</td><td>{money(row.amount)}</td><td>{row.receipt_count}</td></tr>)}</tbody>
-        </table></div> : <p>No receipts in this date range.</p>}
+        </table></div></details></> : <p>No receipts in this date range.</p>}
         {snapshot ? <div className="flex flex-wrap gap-3 mt-3">
           <a className="button" href={`/analytics/snapshots/${snapshot.id}/export`}>Download snapshot CSV</a>
           <a className="button" href={`/analytics/snapshots/${snapshot.id}/export?format=pdf`}>Download branded PDF</a>

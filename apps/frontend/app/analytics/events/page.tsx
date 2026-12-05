@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { RecordedChart } from '../../../components/recorded-chart';
 import { Shell } from '../../../components/shell';
 import { PageHeader } from '../../../components/ui';
 import { crmContext } from '../../../lib/crm-context';
@@ -25,6 +26,12 @@ export default async function EventAnalytics({ searchParams }: { searchParams: P
       </select></label><button className="button">Apply filter</button>
     </form>
     {error ? <p role="alert">Event attendance could not be loaded.</p> : data.length ? <>
+      <section className="card home-panel mb-4">
+        <h2>Check-ins at recent events</h2>
+        <RecordedChart label="Recorded check-ins for the six most recent results" rows={data.slice(0,6).map(event => ({
+          label: `${event.name} · ${localDate(event.starts_at)}`, value: event.checked_in, display: String(event.checked_in),
+        }))}/>
+      </section>
       <div className="table-scroll report-values hidden sm:block">
       <table><thead><tr><th>Event</th><th>Reserved</th><th>Checked in</th><th>Cancelled</th></tr></thead>
         <tbody>{data.map(event => <tr key={event.id}>
