@@ -1,10 +1,13 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {local} from './prepare.mjs';
-import {login,check,privateWrite} from './client.mjs';
+import {login,check,privateWrite,sql} from './client.mjs';
 export async function seedPrograms(){
  const c=await login('admin'),base=JSON.parse(readFileSync(resolve(local,'records.json'),'utf8')),giving=JSON.parse(readFileSync(resolve(local,'giving-records.json'),'utf8'));
  const programIds=['a0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002'],cohortIds=['a1000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000003'],recipientIds=['a2000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000002'],enrollmentIds=['a3000000-0000-4000-8000-000000000001','a3000000-0000-4000-8000-000000000002','a3000000-0000-4000-8000-000000000003','a3000000-0000-4000-8000-000000000004'];
+ for (const [table, ids] of [['programs', programIds], ['program_recipients', recipientIds]]) {
+  sql(`update public.${table} set workspace_slug='scholarship' where workspace_slug is null and id in (${ids.map(id=>`'${id}'`).join(',')});`);
+ }
  check(!(await c.from('programs').upsert([{id:programIds[0],name:'Horizon Scholars Program',description:'Synthetic program only.',funding_program_id:giving.programId},{id:programIds[1],name:'Launchpad Business Skills',description:'Synthetic second program.',funding_program_id:null}])).error,'Programs seed failed.');
  check(!(await c.from('program_cohorts').upsert([{id:cohortIds[0],program_id:programIds[0],label:'Horizon Class of 2024',year:2024},{id:cohortIds[1],program_id:programIds[0],label:'Horizon Class of 2025',year:2025},{id:cohortIds[2],program_id:programIds[1],label:'Launchpad Spring Cohort',year:2025}])).error,'Cohorts seed failed.');
  check(!(await c.from('program_recipients').upsert([{id:recipientIds[0],contact_id:base.contactIds[0],organization_id:base.organizationId,name:null,alumni_since:'2020-01-01',notes:'Synthetic explicitly designated alumnus.'},{id:recipientIds[1],name:'Nia Adebayo',contact_id:null,organization_id:null,alumni_since:null,notes:'Synthetic identity, unknown outcomes.'}])).error,'Recipients seed failed.');

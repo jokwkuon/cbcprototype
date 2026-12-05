@@ -11,6 +11,11 @@ export async function saveProgramRecord(kind: ProgramKind, editing: boolean, _st
     if (!Object.hasOwn(programTables, kind)) throw new Error("Invalid program record type.");
     const { client, canWrite } = await crmContext(); if (!canWrite) throw new Error("Your role cannot change programs or recipients.");
     const values = parseProgramForm(kind, form);
+    const scope = form.get('workspace_slug');
+    if (!editing && (kind === 'program' || kind === 'recipient') && typeof scope === 'string' && scope) {
+      if (!/^[a-z][a-z0-9-]{0,63}$/.test(scope)) throw new ValidationError({ workspace_slug: 'Choose a workspace.' });
+      values.workspace_slug = scope;
+    }
     if (kind === "enrollment") {
       const { data, error } = await client.from("program_cohorts").select("id").eq("id", values.cohort_id!).eq("program_id", values.program_id!).maybeSingle();
       if (error || !data) throw new ValidationError({ cohort_id: "Select a cohort belonging to this program." });

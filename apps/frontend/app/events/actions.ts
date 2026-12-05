@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { validId } from '../../lib/crm-validation';
 import { crmContext } from '../../lib/crm-context';
 
 export async function createEventRecord(form: FormData) {
@@ -59,4 +60,30 @@ export async function changeRegistration(event: string, form: FormData) {
   const { data, error } = await client.from('event_registrations').update(changed)
     .eq('event_id', event).eq('contact_id', contact).is('checked_in_at', null).is('cancelled_at', null).select('contact_id').maybeSingle();
   redirect(`${path}?result=${error || !data ? 'save-failed' : 'saved'}`);
+}
+
+export async function updateEvent(id: string, form: FormData) {
+  const { client, canWrite } = await crmContext();
+  if (!canWrite || !validId(id)) redirect('/events?result=save-failed');
+  const path = `/events/${id}`;
+  const name = String(form.get('name') ?? '').trim();
+  const venue = String(form.get('venue') ?? '').trim();
+  const startsAt = String(form.get('startsAt') ?? '');
+  const capacity = String(form.get('capacity') ?? '');
+  const reference = form.get('fundingReference');
+  const timestamp = new Date(startsAt + 'Z');
+  if (!name || name.length > 160 || venue.length > 240
+      || (reference && (typeof reference !== 'string' || !validId(reference)))
+      || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(startsAt) || !Number.isFinite(timestamp.valueOf())
+      || timestamp.toISOString().slice(0, 16) !== startsAt || (capacity && !/^\d{1,9}$/.test(capacity))) {
+    redirect(path + '?result=event-save-failed');
+  }
+  const result = await client.from('event_instances').update({
+    name, venue: venue || null, starts_at: timestamp.toISOString(), capacity: capacity ? Number(capacity) : null,
+    ...(reference !== null ? { funding_reference_id: reference || null } : {}),
+  }).eq('id', id).select('id').maybeSingle();
+  if (result.error || !result.data) redirect(path + '?result=event-save-failed');
+  revalidatePath('/home');
+  revalidatePath('/events');
+  redirect(path + '?result=event-saved');
 }

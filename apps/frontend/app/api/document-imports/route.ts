@@ -1,3 +1,4 @@
+import { documentUploadsEnabled } from '../../../lib/deployment';
 import { createHash, randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { parseCrmForm, validId, ValidationError } from '../../../lib/crm-validation';
@@ -80,6 +81,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!documentUploadsEnabled()) return Response.json({ error: 'Document uploads are unavailable.' }, { status: 403 });
   try {
     checkOrigin(request);
     const { user } = await importContext();

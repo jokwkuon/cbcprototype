@@ -13,16 +13,21 @@ export type DirectoryRecord = {
   email?: string;
   location?: string;
   priority?: string;
+  directory_classifications?: { classification: string }[];
 };
-export type DirectoryParams = {q?: string; status?: string; group?: string; sort?: string; page?: string; selected?: string};
+export type DirectoryParams = {q?: string; status?: string; group?: string; sort?: string; page?: string; selected?: string; classification?: string};
 
 type Client = Awaited<ReturnType<typeof crmContext>>['client'];
-export async function relationshipDirectory(client: Client, kind: RelationshipKind, view: DirectoryParams = {}) {
+export async function relationshipDirectory(client: Client, kind: RelationshipKind, view: DirectoryParams = {}, showClassifications = false) {
   const table = kind === 'organization' ? 'organization_directory' : 'contact_directory';
   const requested = Number(view.page);
   let page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested,1000000) : 1;
   function query(head=false) {
-    let query = client.from(table).select('id,name,context,status,category,categoryId,email,location,priority',{count:'exact',head});
+    const columns = 'id,name,context,status,category,categoryId,email,location,priority';
+    const relation = showClassifications ? (view.classification
+      ? ',directory_classifications!inner(classification)' : ',directory_classifications(classification)') : '';
+    let query = client.from(table).select(columns + relation,{count:'exact',head});
+    if (showClassifications && view.classification) query = query.eq('directory_classifications.classification', view.classification);
     if(view.q?.trim()) query = query.ilike('search_text',`%${view.q.trim().slice(0,80).replace(/[\\%_]/g, '\\$&')}%`);
     if(view.status) query = query.eq(kind === 'organization' ? 'status' : 'categoryId',view.status === 'unlinked' ? '' : view.status);
     if(view.group === 'category' || view.group === 'status') query = query.order(view.group);
@@ -30,10 +35,10 @@ export async function relationshipDirectory(client: Client, kind: RelationshipKi
   }
   // A direct selected-record link opens the page containing it, preserving V3 behavior.
   if(!view.page && view.selected && validId(view.selected)) {
-    const selected = await query().eq('id',view.selected).maybeSingle();
+    const selected = await query().eq('id',view.selected).maybeSingle().overrideTypes<DirectoryRecord | null, {merge:false}>();
     if(selected.error) throw new Error('Unable to locate the selected record.');
     if(selected.data) {
-      const row = selected.data as DirectoryRecord;
+      const row = selected.data;
       const literal = (value:string) => `"${value.replaceAll('\\','\\\\').replaceAll('"','\\"')}"`;
       const direction = view.sort === 'desc' ? 'gt' : 'lt';
       const nameBefore = `name.${direction}.${literal(row.name)}`;
@@ -45,22 +50,22 @@ export async function relationshipDirectory(client: Client, kind: RelationshipKi
       page = Math.floor(rank.count/10)+1;
     }
   }
-  let result = await query().range((page-1)*10,page*10-1);
+  let result = await query().range((page-1)*10,page*10-1).overrideTypes<DirectoryRecord[], {merge:false}>();
   if(result.error?.code === 'PGRST103') {
     const total = await query(true);
     if(total.error || total.count === null) throw new Error('Unable to load directory. Reload to retry.');
     page=Math.max(1,Math.ceil(total.count/10));
-    result=await query().range((page-1)*10,page*10-1);
+    result=await query().range((page-1)*10,page*10-1).overrideTypes<DirectoryRecord[], {merge:false}>();
   }
   if(result.error || result.count === null) throw new Error('Unable to load directory. Reload to retry.');
   const pages = Math.max(1,Math.ceil(result.count/10));
-  if(page > pages) {page=pages;result=await query().range((page-1)*10,page*10-1);}
+  if(page > pages) {page=pages;result=await query().range((page-1)*10,page*10-1).overrideTypes<DirectoryRecord[], {merge:false}>();}
   if(result.error || result.count === null) throw new Error('Unable to load directory. Reload to retry.');
   // Only minimal labels for the existing affiliation picker, never full contact/organization records.
   const options = kind === 'organization'
     ? ['Prospect','Cultivate','Proposal','Committed','Active','Lapsed'].map(value=>[value,value] as [string,string])
     : [['unlinked','Not linked'] as [string,string],...(await readAll<{id:string;name:string}>((a,b)=>client.from('organizations').select('id,name',{count:'exact'}).order('id').range(a,b))).map(row=>[row.id,row.name] as [string,string]).sort((a,b)=>a[1].localeCompare(b[1]))];
-  return {rows:(result.data || []) as DirectoryRecord[],total:result.count,page,options};
+  return {rows:result.data || [],total:result.count,page,options};
 }
 
 export function directoryRows(rows: DirectoryRecord[], kind: RelationshipKind, view: DirectoryParams) {

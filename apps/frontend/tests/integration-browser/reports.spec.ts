@@ -22,7 +22,7 @@ test.beforeAll(async()=>{
  opportunity=randomUUID();if((await c.from('opportunities').insert({id:opportunity,organization_id:organization,name:'Community scholarship partnership'})).error)throw new Error('Synthetic report opportunity setup failed.');
 });
 test('REQ-013: six report categories navigate; Financial report reconciles periods, balances and Giving links',async({page})=>{
- await login(page,'finance');await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Open navigation',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:'Analytics',exact:true}).click();await page.getByRole('link',{name:'Existing reports',exact:true}).click();
+ await login(page,'finance');await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Open navigation',exact:true}).click();await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('link',{name:'Analytics',exact:true}).click();await page.getByRole('link',{name:'Browse reports',exact:true}).click();
  for(const title of ['Executive Performance','Sponsor Relationship','Scholarship Impact','Mentorship','Membership','Financial Performance'])await expect(page.locator('main').getByRole('link',{name:title,exact:true})).toBeVisible();
  for(const slug of ['executive','scholarship','mentorship','membership']){await page.goto(`/reports/${slug}`);await expect(page.getByRole('heading',{name:'Report overview',exact:true})).toBeVisible();await expect(page.getByRole('alert').filter({hasText:'Report unavailable'})).toHaveCount(0);}
  await page.goto(`/reports/financial?year=2025&organization=${organization}`);

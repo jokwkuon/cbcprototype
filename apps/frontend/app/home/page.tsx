@@ -1,77 +1,79 @@
 import Link from 'next/link';
 import { ActionQueue } from '../../components/action-queue';
-import { FinancialSummary } from '../../components/giving';
+import { RecordedChart } from '../../components/recorded-chart';
+import { WorkspaceHome } from './workspace-home';
 import { Shell } from '../../components/shell';
 import { PageHeader } from '../../components/ui';
 import { crmContext } from '../../lib/crm-context';
 import { assignedWorkspaces } from '../../lib/assigned-workspaces';
-import { readAll } from '../../lib/read-all';
+import { businessToday } from '../../lib/activity-data';
+import { money } from '../../lib/giving-validation';
 import { localDate } from '../../lib/presentation';
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ work?: string; workPage?: string; workspace?: string }> }) {
-  const { client, canWrite, profile } = await crmContext();
-  const { work, workPage, workspace } = await searchParams;
+  const [{ client, canWrite, profile, user }, workspaces, { work, workPage, workspace }] = await Promise.all([
+    crmContext(), assignedWorkspaces(), searchParams,
+  ]);
   if (workspace) {
-    const selected = (await assignedWorkspaces()).find(item => item.slug === workspace);
+    const selected = workspaces.find(item => item.slug === workspace);
     if (!selected) return <Shell><PageHeader title="Home"/><p>Workspace unavailable.</p><Link href="/home">All my work</Link></Shell>;
-    if (selected.slug === 'finance' && selected.capabilities.includes('restricted')) return <Shell>
-      <PageHeader title={selected.name} action={<Link href="/home">All my work</Link>}/>
-      <FinancialSummary/>
-    </Shell>;
-    const pairings = await readAll<{ id: string; next_action: string; action_due_date: string | null }>(
-      (from, to) => client.from('mentorship_pairs').select('id,next_action,action_due_date', { count: 'exact' })
-        .eq('workspace_slug', selected.slug).not('next_action', 'is', null).order('id').range(from, to),
-    ).catch(() => null);
-    return <Shell>
-      <PageHeader title={selected.name} action={<Link href="/home">All my work</Link>}/>
-      <section className="card p-5"><h2>Recorded follow-ups</h2>
-        {pairings === null ? <p role="alert">Follow-ups could not be loaded.</p>
-          : pairings.length ? <ul>{pairings.slice(0, 5).map(pair => <li key={pair.id} className="follow-up-row">
-            <Link href={`/mentorship/${pair.id}`}>{pair.next_action}</Link>
-            {pair.action_due_date && <p>{localDate(pair.action_due_date)}</p>}
-          </li>)}</ul> : <p>No scoped follow-ups are available.</p>}
-      </section>
-    </Shell>;
+    return <WorkspaceHome scope={selected}/>;
   }
   const scope = work === 'team' || work === 'unassigned' ? work : 'mine';
-  const finance = (profile.role === 'finance' || profile.role === 'admin')
-    && (await client.rpc('finance_access', { capability: 'create' })).data === true;
+  const has = (slug: string, capability = 'view') => workspaces.some(item => item.slug === slug && item.capabilities.includes(capability));
+  const leadership = has('leadership');
+  const financeRole = ['admin', 'finance'].includes(profile.role);
   const now = new Date().toISOString();
-  const [{ data: activities, error }, events] = await Promise.all([
-    client.from('activities').select('id,purpose,activity_type,occurred_at')
-      .lte('occurred_at', now).order('occurred_at', { ascending: false }).order('id').limit(4),
-    client.from('event_instances').select('id,name,starts_at').gte('starts_at', now)
-      .order('starts_at').order('id').limit(4),
+  const [today, finance, financeWrite, upcoming, followUps, membership, participation] = await Promise.all([
+    businessToday(client),
+    financeRole ? client.rpc('finance_access', { capability: 'view' }) : null,
+    financeRole ? client.rpc('finance_access', { capability: 'create' }) : null,
+    client.from('event_instances').select('id,name,starts_at,venue', { count: 'exact' }).gte('starts_at', now).order('starts_at').order('id').limit(4),
+    client.from('follow_ups').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).is('completed_at', null),
+    leadership || has('membership') ? client.from('membership_details').select('id', { count: 'exact', head: true }).eq('status', 'Current term') : null,
+    leadership || ['scholarship', 'fellowship', 'impact'].some(slug => has(slug, 'restricted')) ? client.rpc('program_summary') : null,
   ]);
+  const from = `${today.slice(0, 4)}-01-01`;
+  const cash = finance?.data === true ? await client.rpc('cash_received_by_month', { period_start: from, period_end: today }) : null;
+  const cashRows = (cash?.data ?? []) as { month: string; amount: string }[];
+  const stats = [
+    { label: 'My open follow-ups', value: followUps.count, href: '#upcoming-work' },
+    { label: 'Upcoming events', value: upcoming.count, href: '/events' },
+    ...(membership ? [{ label: 'Current membership terms', value: membership.count, href: '/membership' }] : []),
+    ...(participation ? [{ label: 'Visible program enrollments', value: participation.data?.enrollments ?? null, href: '/programs' }] : []),
+  ];
+  const firstName = typeof user.user_metadata.full_name === 'string' ? user.user_metadata.full_name.trim().split(/\s+/)[0] : '';
 
   return <Shell>
-    <PageHeader title="Home" subtitle={finance ? 'Review funding and upcoming work.' : 'See your upcoming work and recent interactions.'} />
-    <div className="dashboard-quick">
-      {canWrite && <Link className="button button-primary" href="/activities/new">Log an interaction</Link>}
-      {finance && <Link className="button button-primary" href="/giving/new">Record a contribution</Link>}
-      <Link className="button" href={finance ? '/reports/financial' : '/directory'}>{finance ? 'Financial report' : 'Find a relationship'}</Link>
+    <PageHeader title="Home" />
+    <section className="home-welcome">
+      <div><h2>{firstName ? `Welcome, ${firstName}` : 'Welcome to CBC'}</h2><p>{leadership ? 'Review organization activity and the work assigned to you.' : 'See what’s coming up and pick up where you left off.'}</p></div>
+      <div className="action-row">
+        {canWrite && has('operations', 'create') && <Link className="button" href="/activities/new">Log an interaction</Link>}
+        {financeWrite?.data === true && <Link className="button button-primary" href="/giving/new">Record a contribution</Link>}
+        {financeWrite?.data !== true && <Link className="button button-primary" href="/directory">Browse directory</Link>}
+      </div>
+    </section>
+    <div className="home-stat-grid" aria-label="Workspace overview">{stats.map(stat =>
+      <Link key={stat.label} href={stat.href}><span>{stat.label}</span><strong>{stat.value ?? 'Unavailable'}</strong></Link>)}
     </div>
     <div className="home-columns">
-      <ActionQueue compact scope={scope} requestedPage={workPage} home />
-      <div>
-      <section className="card p-5 my-5">
+      <div id="upcoming-work"><ActionQueue compact scope={scope} requestedPage={workPage} home /></div>
+      <section className="card home-panel">
         <div className="section-title"><h2>Upcoming events</h2><Link href="/events">All events</Link></div>
-        {events.error ? <p role="alert">Upcoming events could not be loaded.</p> : events.data?.length ? <ul>
-          {events.data.map(event => <li className="follow-up-row" key={event.id}>
-            <Link href={`/events/${event.id}`}>{event.name}</Link><p>{localDate(event.starts_at)}</p>
+        {upcoming.error ? <p role="alert">Upcoming events could not be loaded.</p> : upcoming.data?.length ? <ul>
+          {upcoming.data.map(event => <li className="follow-up-row" key={event.id}>
+            <Link href={`/events/${event.id}`}>{event.name}</Link><p>{localDate(event.starts_at, true)}{event.venue && ` · ${event.venue}`}</p>
           </li>)}
-        </ul> : <p>No upcoming events.</p>}
+        </ul> : <p>No upcoming events are visible to your account. <Link href="/events">Open the event calendar</Link>.</p>}
       </section>
-      <section className="card p-5 my-5">
-        <div className="section-title"><h2>Recent interactions</h2><Link href="/activities">View activities</Link></div>
-        {error ? <p role="alert">Recent interactions could not be loaded.</p> : activities?.length ? <ul>
-          {activities.map(activity => <li className="follow-up-row" key={activity.id}>
-            <Link href={`/activities/${activity.id}`}>{activity.purpose || activity.activity_type}</Link>
-            <p>{localDate(activity.occurred_at)}</p>
-          </li>)}
-        </ul> : <p>No recent interactions.</p>}
-      </section>
-      </div>
     </div>
+    {cash && <section className="card home-panel mt-4">
+      <div className="section-title"><h2>Cash received</h2><Link href="/analytics">Open Analytics</Link></div>
+      <p>{localDate(from)} – {localDate(today)}</p>
+      {cash.error ? <p role="alert">Cash receipts could not be loaded.</p> : cashRows.length ?
+        <RecordedChart label="Monthly cash received" rows={cashRows.map(row => ({label: localDate(row.month + '-01').replace(/ \d+,/, ''), value: Number(row.amount), display: money(row.amount)}))}/>
+        : <p>No cash receipts recorded in this period.</p>}
+    </section>}
   </Shell>;
 }

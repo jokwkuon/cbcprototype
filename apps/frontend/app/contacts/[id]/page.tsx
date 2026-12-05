@@ -1,3 +1,4 @@
+import { DirectoryHistory } from "../../../components/directory-history";
 import { RelationshipQuickEdit } from "../../../components/relationship-quick-edit";
 import { RecordHeader } from "../../../components/record-header";
 import { RelationshipContext } from "../../../components/relationship-context";
@@ -24,7 +25,7 @@ export default async function Contact({ params }: { params: Promise<{ id: string
       ["First Name", contact.first_name], ["Last Name", contact.last_name], ["Title", contact.title],
       ["Organization", contact.organization ? <Link href={`/organizations/${contact.organization.id}`}>{contact.organization.name}</Link> : "Not linked"],
       ["Email", contact.email], ["Phone", contact.phone], ["Contact Type", contact.contact_type], ["Influence Level", contact.influence_level], ["Relationship Owner", owner], ["Interests", contact.interests], ["Notes", contact.notes],
-    ]}/></section><RelatedActivities history={history} kind="contact" id={id} canWrite={canWrite}/><GivingHistory contact={id}/><PendingFields labels={contactPending.filter(label=>!["Last Contact","Next Action","Giving History"].includes(label))}/>
+    ]}/></section><DirectoryHistory kind="contact" id={id}/><RelatedActivities history={history} kind="contact" id={id} canWrite={canWrite}/><GivingHistory contact={id}/><PendingFields labels={contactPending.filter(label=>!["Last Contact","Next Action","Giving History"].includes(label))}/>
     <RelatedPrograms contact={id}/><RelationshipContext contact={id}/>
   </Shell>;
 }

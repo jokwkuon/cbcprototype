@@ -1,3 +1,4 @@
+import { documentUploadsEnabled } from '../../../lib/deployment';
 import { createClient } from '@supabase/supabase-js';
 import { crmContext } from '../../../lib/crm-context';
 import { canUploadWorkspaceFile, workspaceFileBucket, workspaceFileLimit, workspaceFileName, workspaceFileType } from '../../../lib/workspace-file';
@@ -40,6 +41,7 @@ async function boundedForm(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!documentUploadsEnabled()) return Response.json({ error: 'Document uploads are unavailable.' }, { status: 403 });
   const origin = request.headers.get('origin');
   const host = request.headers.get('host');
   const originUrl = URL.parse(origin ?? '');

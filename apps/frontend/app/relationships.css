@@ -1,9 +1,9 @@
 /* Version 3 relationship workspaces: scoped tokens and domain layout. */
 .relationship-surface {
-  --rel-ink:#243047;
-  --rel-muted:#607086;
-  --rel-line:#e2e7ee;
-  --rel-selected:#f2edfc;
+  --rel-ink:#3d372e;
+  --rel-muted:#7b756b;
+  --rel-line:#eae8e6;
+  --rel-selected:#f6f5f3;
   --rel-space:16px;
   color:var(--rel-ink);
   font-size:14px}
@@ -16,7 +16,7 @@
   margin-bottom:24px}
 .relationship-eyebrow {
   font-size:13px;
-  color:#69538d;
+  color:#7c7264;
   margin-bottom:7px}
 .relationship-page-heading h1 {
   font-size:26px;
@@ -36,7 +36,7 @@
   border:1px solid var(--rel-line);
   border-radius:9px;
   overflow:clip;
-  box-shadow:0 2px 4px #24304703}
+  box-shadow:0 2px 4px #3d372e03}
 .relationship-toolbar {
   display:flex;
   align-items:center;
@@ -61,7 +61,7 @@
   font-weight:400}
 .directory-search input {
   padding-left:33px;
-  background:#f8f9fc}
+  background:#fbfaf9}
 .directory-search>svg {
   position:absolute;
   left:10px}
@@ -96,7 +96,7 @@
   padding:16px;
   background:white;
   border:1px solid var(--rel-line);
-  box-shadow:0 10px 35px #24304718;
+  box-shadow:0 10px 35px #3d372e18;
   border-radius:8px;
   z-index:8}
 .directory-view label {
@@ -106,7 +106,7 @@
   margin-top:6px}
 .directory-clear {
   font-size:13px;
-  color:#6d46a8;
+  color:#8b7b63;
   text-decoration:underline;
   white-space:nowrap}
 .directory-count {
@@ -131,7 +131,7 @@
   display:flex;
   justify-content:space-between;
   border-bottom:1px solid var(--rel-line);
-  background:#fafbfc}
+  background:#fbfbfb}
 .directory-records {
   list-style:none;
   margin:0;
@@ -141,26 +141,26 @@
   display:flex;
   gap:11px;
   align-items:start;
-  border-bottom:1px solid #edf0f5;
+  border-bottom:1px solid #f3f1ef;
   min-height:96px;
   color:var(--rel-ink)!important;
   text-decoration:none!important;
   transition:background .12s}
 .directory-record:hover {
-  background:#f8f9fc}
+  background:#fbfaf9}
 .directory-record[aria-current=true] {
   background:var(--rel-selected);
-  box-shadow:inset 3px 0 #7953bb}
+  box-shadow:inset 3px 0 #9b8b73}
 .directory-avatar {
   width:34px;
   height:34px;
-  border:1px solid #e3ddf1;
+  border:1px solid #ebe8e3;
   border-radius:7px;
-  background:#f8f5fd;
+  background:#faf9f8;
   display:grid;
   place-items:center;
   font-size:13px;
-  color:#735496;
+  color:#827868;
   flex-shrink:0}
 .directory-identity {
   min-width:0;
@@ -189,7 +189,7 @@
 .directory-stage .pill {
   font-size:13px}
 .directory-group {
-  background:#f8f9fc;
+  background:#fbfaf9;
   font-size:13px;
   padding:10px 16px;
   color:var(--rel-muted);
@@ -223,10 +223,10 @@
   text-align:center;
   padding:40px}
 .directory-welcome>span {
-  background:#f5f2fc;
+  background:#f8f7f6;
   padding:16px;
   border-radius:12px;
-  color:#7b60a1;
+  color:#8d8374;
   margin-bottom:24px}
 .directory-welcome h2 {
   font-size:19px;
@@ -254,7 +254,7 @@
 .directory-empty button,.directory-empty a {
   display:inline-block;
   margin-top:16px;
-  color:#7045ad;
+  color:#8e7d64;
   text-decoration:underline}
 .return-results {
   display:none}
@@ -306,7 +306,7 @@
   align-items:center;
   font-size:13px;
   margin-left:auto;
-  color:#6f4aa8}
+  color:#8c7d66}
 .relationship-tabs {
   display:flex;
   gap:22px;
@@ -318,7 +318,7 @@
   color:var(--rel-muted);
   margin-bottom:-1px}
 .relationship-tabs button[aria-selected=true] {
-  border-color:#7953bb;
+  border-color:#9b8b73;
   font-weight:600}
 .record-working-area {
   display:grid;
@@ -379,8 +379,8 @@
   height:29px;
   width:29px;
   border:1px solid var(--rel-line);
-  background:#faf9fd;
-  color:#80669f;
+  background:#fcfbfa;
+  color:#8e8577;
   display:grid;
   place-items:center;
   border-radius:50%}
@@ -528,27 +528,27 @@
   gap:16px;
   padding:24px;
   font-size:13px;
-  color:#607086}
+  color:#7b756b}
 .relationship-edit-dialog {
   margin:auto;
   padding:0;
-  border:1px solid #dedee8;
+  border:1px solid #e5e3e1;
   border-radius:10px;
   width:min(580px,calc(100vw - 32px));
   max-height:90dvh;
-  color:#243047;
+  color:#3d372e;
   background:#fff;
-  box-shadow:0 24px 100px #111b2e33;
+  box-shadow:0 24px 100px #25211a33;
   overflow:auto}
 .relationship-edit-dialog::backdrop {
-  background:#111b2e66;
+  background:#25211a66;
   backdrop-filter:blur(2px)}
 .relationship-edit-dialog header {
   display:flex;
   align-items:start;
   justify-content:space-between;
   padding:22px;
-  border-bottom:1px solid #e2e7ee;
+  border-bottom:1px solid #eae8e6;
   gap:16px}
 .relationship-edit-dialog h2 {
   font-size:19px;
@@ -579,7 +579,7 @@
   gap:10px;
   align-items:center;
   padding:18px 22px;
-  border-top:1px solid #e2e7ee}
+  border-top:1px solid #eae8e6}
 .relationship-edit-dialog footer>a {
   margin-right:auto;
   font-size:13px}
@@ -728,4 +728,4 @@
 }
 
 /* The selected relationship is the primary work surface. */
-.relationship-record-header{background:#111b2e;color:white;border-bottom:4px solid #7447e6}.relationship-record-header h2{font-size:30px;color:white}.relationship-record-header>p,.relationship-record-meta,.record-type{color:#c9d4e8}.relationship-record-header .button-secondary{color:#182238;background:white}.record-type{font-size:13px}.record-context{background:#eef1f8}.record-context dt,.record-context dd{font-size:14px}.directory-record strong{font-size:16px}.directory-record[aria-selected=true]{background:#efe8ff;border-left:4px solid #7447e6}.relationship-tabs button{font-size:14px;min-height:48px}.relationship-tabs button[aria-selected=true]{color:#6036cf;border-bottom:3px solid #7447e6}.record-feed h3,.record-context h3{font-size:18px}.relationship-timeline a{font-size:15px}.relationship-timeline p{font-size:14px}.relationship-toolbar select{font-size:14px}.record-related-grid>section{background:#f8f9fc;border:0;border-top:3px solid #d8deea}.relationship-record-header .record-full-link{color:#d5c3ff}@media(max-width:800px){.relationship-record-header h2{font-size:26px}}
+.relationship-record-header{background:#25211a;color:white;border-bottom:4px solid #a89a85}.relationship-record-header h2{font-size:30px;color:white}.relationship-record-header>p,.relationship-record-meta,.record-type{color:#dfdad2}.relationship-record-header .button-secondary{color:#2e2922;background:white}.record-type{font-size:13px}.record-context{background:#f5f3f1}.record-context dt,.record-context dd{font-size:14px}.directory-record strong{font-size:16px}.directory-record[aria-selected=true]{background:#f5f4f2;border-left:4px solid #a89a85}.relationship-tabs button{font-size:14px;min-height:48px}.relationship-tabs button[aria-selected=true]{color:#98876d;border-bottom:3px solid #a89a85}.record-feed h3,.record-context h3{font-size:18px}.relationship-timeline a{font-size:15px}.relationship-timeline p{font-size:14px}.relationship-toolbar select{font-size:14px}.record-related-grid>section{background:#fbfaf9;border:0;border-top:3px solid #e5e2dd}.relationship-record-header .record-full-link{color:#e6e2dc}@media(max-width:800px){.relationship-record-header h2{font-size:26px}}

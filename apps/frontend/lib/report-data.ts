@@ -4,12 +4,12 @@ import { contributions, givingSummary, type Receipt } from "./giving-data";
 import { readAll } from "./read-all";
 import { cents, sumMoney, reportYear, ReportFilterError } from "./report-validation";
 export const reportCategories = [
-  {slug:"executive", title:"Executive Performance", topics:"Funding, sponsorship, membership and program KPIs"},
-  {slug:"sponsor", title:"Sponsor Relationship", topics:"Pipeline, renewals, interactions and opportunities"},
-  {slug:"scholarship", title:"Scholarship Impact", topics:"Awards, graduation, employment and alumni engagement"},
-  {slug:"mentorship", title:"Mentorship", topics:"Pairings, check-ins, satisfaction and at-risk relationships"},
-  {slug:"membership", title:"Membership", topics:"Growth, retention, engagement and renewal risk"},
-  {slug:"financial", title:"Financial Performance", topics:"Received cash, commitments, giving history and pending event ROI"},
+  {slug:"executive", title:"Executive Performance", topics:"Recorded funding, membership terms and program activity"},
+  {slug:"sponsor", title:"Sponsor Relationship", topics:"Recorded agreements, renewal dates, interactions and opportunities"},
+  {slug:"scholarship", title:"Scholarship Impact", topics:"Recorded participation, support and available outcome fields"},
+  {slug:"mentorship", title:"Mentorship", topics:"Pairings, check-in history and recorded feedback"},
+  {slug:"membership", title:"Membership", topics:"Membership terms, payment status and recorded renewal dates"},
+  {slug:"financial", title:"Financial Performance", topics:"Received cash, outstanding commitments and giving history"},
 ];
 type Client = Awaited<ReturnType<typeof crmContext>>["client"];
 export async function financialReport(client: Client, filters: {year?:string|string[]; organization?:string|string[]}) {

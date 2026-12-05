@@ -1,4 +1,35 @@
-import {Administration} from './administration';
-import {Shell} from '../../components/shell';import {DetailFields} from '../../components/fields';import {PageHeader} from '../../components/ui';import {Icon} from '../../components/icons';import {crmContext} from '../../lib/crm-context';import {signOut} from '../actions';
-export default async function Settings({searchParams}:{searchParams:Promise<{access?:string}>}){const {access}=await searchParams;const {user,profile,canWrite}=await crmContext();return <Shell><PageHeader title="Settings" subtitle="Your account, workspace access and available preferences."/><div className="settings-layout"><section className="card p-6"><div className="section-title"><h2>Your account</h2><Icon name="contacts"/></div><DetailFields fields={[["Current user",user.email||'Email unavailable'],['User ID',user.id],['Role',profile.role],['Account status',profile.is_active?'Active':'Inactive']]}/><form className="mt-6 pt-5 border-t" action={signOut}><button className="button">Sign out of workspace</button></form></section><section className="card p-6"><div className="section-title"><h2>Workspace permissions</h2><Icon name="settings"/></div><DetailFields fields={[
- ['Operational records',canWrite?'Create and edit':'Read only'],['Giving writes',['admin','finance'].includes(profile.role)?'Create and edit':'Read only'],['Admin only document metadata',profile.role==='admin'?'Read and edit':'Unavailable'],['Environment','Synthetic board-demo prototype — local workspace']]}/></section></div><Administration notice={access}/><p className="callout">No configuration secrets are displayed. Production permissions and CBC acceptance remain pending.</p></Shell>;}
+import { Administration } from './administration';
+import { Shell } from '../../components/shell';
+import { DetailFields } from '../../components/fields';
+import { PageHeader } from '../../components/ui';
+import { Icon } from '../../components/icons';
+import { crmContext } from '../../lib/crm-context';
+import { assignedWorkspaces } from '../../lib/assigned-workspaces';
+import { signOut } from '../actions';
+
+export default async function Settings({ searchParams }: { searchParams: Promise<{ access?: string }> }) {
+  const [{ access }, { user, profile }, workspaces] = await Promise.all([
+    searchParams, crmContext(), assignedWorkspaces(),
+  ]);
+
+  return <Shell>
+    <PageHeader title="Settings" />
+    <div className="settings-layout">
+      <section className="card p-6">
+        <div className="section-title"><h2>Your account</h2><Icon name="contacts"/></div>
+        <DetailFields fields={[
+          ['Email', user.email || 'Email unavailable'],
+          ['Account status', profile.is_active ? 'Active' : 'Inactive'],
+        ]}/>
+        <form className="mt-6 pt-5 border-t" action={signOut}><button className="button">Sign out</button></form>
+      </section>
+      <section className="card p-6">
+        <div className="section-title"><h2>Your workspaces</h2><Icon name="settings"/></div>
+        {workspaces.length ? <ul>{workspaces.map(workspace =>
+          <li key={workspace.slug}>{workspace.name}</li>
+        )}</ul> : <p>No workspaces have been assigned to you.</p>}
+      </section>
+    </div>
+    <Administration notice={access}/>
+  </Shell>;
+}

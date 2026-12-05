@@ -32,10 +32,25 @@ for (const account of result.slice(0,5)) {
  values ('finance','${uuid(account.id)}',array[${permissions}]::public.workspace_capability[])
  on conflict (workspace_slug,user_id) do nothing;`);
 }
+for (const account of result.slice(0,5)) {
+ const permissions=['admin','staff'].includes(account.role)
+   ? "'view','create','edit','export','restricted'" : "'view','export','restricted'";
+ sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+ values ('scholarship','${uuid(account.id)}',array[${permissions}]::public.workspace_capability[])
+ on conflict do nothing;`);
+}
+sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+ values ('leadership','${uuid(result[0].id)}','{view,create,edit,restricted}') on conflict do nothing;`);
+for (const account of result.slice(0,5)) {
+ const permissions=['admin','staff'].includes(account.role)?'{view,create,edit}':'{view}';
+ sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+ values ('operations','${uuid(account.id)}','${permissions}'),('events','${uuid(account.id)}','${permissions}')
+ on conflict do nothing;`);
+}
 for (const [name,scope] of [['leadership','leadership'],['scholarship','scholarship']]) {
  const account=result.find(item=>item.name===name);
  sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
- values ('${scope}','${uuid(account.id)}','{view}') on conflict do nothing;`);
+ values ('${scope}','${uuid(account.id)}','${scope==='scholarship'?'{view,restricted}':'{view}'}') on conflict(workspace_slug,user_id) do update set capabilities=excluded.capabilities;`);
 }
 const admin=await login("admin"),staff=result.filter(a=>a.role==="staff");
 const orgId="60000000-0000-4000-8000-000000000001",contactIds=["61000000-0000-4000-8000-000000000001","61000000-0000-4000-8000-000000000002"];
@@ -50,6 +65,7 @@ const day=offset=>{const d=new Date(calendar.data+"T00:00:00Z");d.setUTCDate(d.g
 const taskNames=["Overdue proposal","Due today","Upcoming check-in","Completed thank-you","Undated action","Outside seven-day queue"];
 for(let index=0;index<taskNames.length;index++){
  const task={id:`62000000-0000-4000-8000-${String(index+1).padStart(12,"0")}`,activity_id:activity.data,description:`Prairie Lantern: ${taskNames[index]}`,owner_id:staff[index%2].id,due_date:index===4?null:day([-1,0,2,-1,0,10][index]),completed_at:index===3?new Date().toISOString():null};
+ sql(`update public.tasks set workspace_slug='operations' where id='${task.id}' and workspace_slug is null;`);
  check(!(await admin.from("tasks").upsert(task)).error,"Follow-up seed failed.");
 }
 privateWrite("records.json",{organizationId:orgId,contactIds,activityId:activity.data,taskCount:6,calendarDate:calendar.data});

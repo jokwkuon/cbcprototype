@@ -97,11 +97,12 @@ test('REQ-008 V3 direct action replay checks role and quick edit ignores forged 
   const request = page.waitForRequest(r => r.method() === 'POST' && !!r.headers()['next-action']);
   await dialog.getByLabel('Location',{exact:true}).fill('Banff');await dialog.getByRole('button',{name:'Save changes',exact:true}).click();const call = await request;await expect(dialog.getByRole('status')).toContainText('saved successfully');
   expect((await admin.from('organizations').select('relationship_owner').eq('id',orgId).single()).data?.relationship_owner).toBeNull();
-  const context = await browser.newContext({baseURL:'http://127.0.0.1:3142'});
+  const origin = new URL(call.url()).origin;
+  const context = await browser.newContext({baseURL:origin});
   try {
     const viewer = await context.newPage();await login(viewer,'viewer');
     const before = (await admin.from('organizations').select('updated_at').eq('id',orgId).single()).data?.updated_at;
-    const response = await viewer.request.post(call.url(),{headers:{'Next-Action':call.headers()['next-action'],'Content-Type':call.headers()['content-type'],'Origin':'http://127.0.0.1:3142'},data:call.postDataBuffer()!});
+    const response = await viewer.request.post(call.url(),{headers:{'Next-Action':call.headers()['next-action'],'Content-Type':call.headers()['content-type'],'Origin':origin},data:call.postDataBuffer()!});
     expect(response.status()).toBe(200);expect(await response.text()).toContain('Your role cannot edit these records');
     expect((await admin.from('organizations').select('updated_at').eq('id',orgId).single()).data?.updated_at).toBe(before);
   } finally {await context.close();}
