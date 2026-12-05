@@ -18,7 +18,7 @@ export default async function DirectoryPage({ searchParams }: {
   const params = await searchParams;
   return <Shell>
     <PageHeader title="Directory" />
-    <div className="report-grid">
+    <div className="report-grid directory-links">
       {views.map(view => <Link className="report-tile card" href={view.href} key={view.href}>
         <h2>{view.title}</h2>
         <p>{view.description}</p>

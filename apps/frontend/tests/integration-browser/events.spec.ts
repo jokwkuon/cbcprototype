@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 
 const local = process.env.CBC_DEMO_DIRECTORY || resolve(__dirname, '../../../../.local/cbc-test');
-const accounts: { role: string; email: string; password: string }[] = JSON.parse(readFileSync(resolve(local, 'accounts.json'), 'utf8'));
+const accounts: { id: string; role: string; email: string; password: string }[] = JSON.parse(readFileSync(resolve(local, 'accounts.json'), 'utf8'));
 const { env } = JSON.parse(readFileSync(resolve(local, 'status.json'), 'utf8'));
 const records: { contactIds: string[] } = JSON.parse(readFileSync(resolve(local, 'records.json'), 'utf8'));
 
@@ -72,14 +72,28 @@ test('REQ-005/008/010 creates an event season and distinguishes registration fro
   await expect(page.getByRole('link', { name: eventName, exact: true }).first()).toBeVisible();
   const exportRows = await api.from('event_attendance_exports').select('id').eq('id', eventId);
   expect(exportRows.error).toBeNull();
-  const csv = await page.request.get('/analytics/events/export');
-  if (exportRows.data?.length) {
+  expect(exportRows.data).toEqual([]);
+  const deniedCsv = await page.request.get('/analytics/events/export');
+  expect([403, 404]).toContain(deniedCsv.status());
+  expect(await deniedCsv.text()).toBe('');
+
+  const admin = accounts.find(account => account.role === 'admin')!;
+  const operator = createClient(env.API_URL, env.ANON_KEY, { auth: { persistSession: false } });
+  expect((await operator.auth.signInWithPassword({ email: admin.email, password: admin.password })).error).toBeNull();
+  const assign = { operation: 'assignment', subject: staff.id, scope: 'events', enabled: true };
+  const baseline = ['view', 'create', 'edit'];
+  try {
+    expect((await operator.rpc('manage_workspace_access', { ...assign, permissions: [...baseline, 'export'] })).error).toBeNull();
+    const authorized = await api.from('event_attendance_exports').select('id').eq('id', eventId);
+    expect(authorized.error).toBeNull();
+    expect(authorized.data).toEqual([{ id: eventId }]);
+    const csv = await page.request.get('/analytics/events/export');
     expect(csv.status()).toBe(200);
     expect(await csv.text()).toContain(eventName);
-  } else {
-    expect([403, 404]).toContain(csv.status());
-    expect(await csv.text()).toBe('');
+  } finally {
+    expect((await operator.rpc('manage_workspace_access', { ...assign, permissions: baseline })).error).toBeNull();
   }
+  expect((await api.from('event_attendance_exports').select('id').eq('id', eventId)).data).toEqual([]);
 
   const viewer = accounts.find(account => account.role === 'viewer')!;
   await api.auth.signOut();

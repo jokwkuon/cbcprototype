@@ -34,8 +34,8 @@ export default async function AnalyticsPage({ searchParams }: {
   const rows = (snapshot?.results ?? live?.data) as ReportRow[] | null;
   const metric = snapshot?.definition ?? catalog.data;
   return <Shell>
-    <PageHeader title="Analytics Studio" action={<Link className="button button-secondary" href="/reports">Existing reports</Link>} />
-    <nav className="dashboard-quick" aria-label="Analytics sections"><Link className="button" href="/giving">Funding records</Link><Link className="button" href="/analytics/events">Event attendance</Link></nav>
+    <PageHeader title="Analytics Studio" />
+    <nav className="dashboard-quick analytics-links" aria-label="Analytics sections"><Link className="button" href="/reports">Browse reports</Link><Link className="button" href="/giving">Funding records</Link><Link className="button" href="/analytics/events">Event attendance</Link></nav>
     <section className="card p-5 mb-5">
       <h2>Cash received</h2>
       {metric && <p>{metric.formula} {metric.date_basis} Metric version {metric.version}.</p>}
@@ -49,7 +49,7 @@ export default async function AnalyticsPage({ searchParams }: {
       {live?.error && <p role="alert">Unable to calculate the report. Check the date range and try again.</p>}
       {rows && <>
         <p className="mb-3">{snapshot ? `Archived on ${localDate(snapshot.generated_at, true)} · ${snapshot.period_start} to ${snapshot.period_end}` : 'Live results by month'}</p>
-        {rows.length ? <div className="table-scroll"><table>
+        {rows.length ? <div className="table-scroll report-values"><table>
           <thead><tr><th>Month</th><th>Cash received</th><th>Receipts</th></tr></thead>
           <tbody>{rows.map(row => <tr key={row.month}><td>{row.month}</td><td>{money(row.amount)}</td><td>{row.receipt_count}</td></tr>)}</tbody>
         </table></div> : <p>No receipts in this date range.</p>}
