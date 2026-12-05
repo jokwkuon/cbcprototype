@@ -20,7 +20,7 @@ export async function GET(request:Request,{params}:{params:Promise<{category:str
  else{
  const exportedWorkspaces=category==='mentorship'?(await assignedWorkspaces()).filter(w=>w.capabilities.includes('export')).map(w=>w.slug):undefined;
  if(exportedWorkspaces?.length===0)return new Response(null,{status:403,headers});
- const r=await operationalReport(client,category,filters as ReportFilters,exportedWorkspaces);columns=['Record ID',...r.columns];rows=r.rows.map(x=>[x.id,...x.values]);}
+ const r=await operationalReport(client,category,filters as ReportFilters,exportedWorkspaces,true);columns=['Record ID',...r.columns];rows=r.rows.map(x=>[x.id,...x.values]);}
  if(rows.length>MAX_REPORT_ROWS)throw new Error('Export size limit');
  // All authorization, completeness and financial reconciliation finishes before
  // sending headers. Stream encoded rows with backpressure, not one giant CSV.

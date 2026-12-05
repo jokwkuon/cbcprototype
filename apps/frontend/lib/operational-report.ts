@@ -8,7 +8,7 @@ import type {Enrollment} from './program-data';
 export type ReportFilters={organization?:string|string[];program?:string|string[];cohort?:string|string[];status?:string|string[];q?:string|string[]};
 export type ReportRow={id:string;href:string;values:string[]};
 type Client=Awaited<ReturnType<typeof crmContext>>['client'];
-export async function operationalReport(client:Client,category:string,filters:ReportFilters, exportedWorkspaces?:string[]){
+export async function operationalReport(client:Client,category:string,filters:ReportFilters, exportedWorkspaces?:string[], exporting=false){
  const scope=await reportScope(client,filters.organization);
  for(const v of Object.values(filters))if(v!==undefined&&typeof v!=='string')throw new ReportFilterError('Use one value per filter.');
  const q=String(filters.q||'').toLowerCase(),status=String(filters.status||''),program=String(filters.program||''),cohort=String(filters.cohort||'');
@@ -32,7 +32,7 @@ export async function operationalReport(client:Client,category:string,filters:Re
   rows=records.map(r=>({id:r.id,href:`/mentorship/${r.id}`,values:[r.mentor_name,r.mentee_name,r.program_name,r.cohort_label,r.status,r.last_checkin,r.checkins_completed,r.mentor_satisfaction,r.mentee_satisfaction,r.next_action,r.action_due_date].map(text)}));
   metrics=[['Pairings',records.length],['Recorded check-ins',records.reduce((n,r)=>n+Number(r.checkins_completed),0)]];pending='Pair Health and at-risk relationships: Definition pending. Satisfaction is latest recorded check-in feedback, not a score.';
  }else if(category==='scholarship'){
-  const records=(await readAll<Enrollment>((a,b)=>client.from('program_enrollment_details').select('*',{count:'exact'}).order('id').range(a,b))).filter(r=>(!scope.organization||r.organization_id===scope.organization)&&(!program||r.program_id===program)&&(!cohort||r.cohort_id===cohort)&&match([r.recipient_name,r.program_name,r.cohort_label,r.institution]));
+  const records=(await readAll<Enrollment>((a,b)=>client.from(exporting?'program_enrollment_exports':'program_enrollment_details').select('*',{count:'exact'}).order('id').range(a,b))).filter(r=>(!scope.organization||r.organization_id===scope.organization)&&(!program||r.program_id===program)&&(!cohort||r.cohort_id===cohort)&&match([r.recipient_name,r.program_name,r.cohort_label,r.institution]));
   columns=['Recipient','Program','Cohort','Declared Support CAD','Graduation (manual)','Employment (manual)','Field of Study','Employment Field'];
   rows=records.map(r=>({id:r.id,href:`/programs/enrollments/${r.id}`,values:[r.recipient_name,r.program_name,r.cohort_label,r.support_amount,r.graduation_status,r.employment_status,r.field_of_study,r.employment_field].map(text)}));
   const known=records.filter(r=>r.support_amount!==null);const cents=sumMoney(known.map(r=>r.support_amount!));

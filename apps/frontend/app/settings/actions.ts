@@ -1,6 +1,7 @@
 'use server';
 
-import { syntheticAuthOperator } from '../../lib/synthetic-auth-admin';
+import { hostedAuthOperator, syntheticAuthOperator } from '../../lib/synthetic-auth-admin';
+import { accountEmailOrigin } from '../../lib/deployment';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { crmContext } from '../../lib/crm-context';
@@ -15,6 +16,16 @@ export async function manageAccess(form: FormData) {
   const enabled = fields('intent') !== 'revoke' && fields('status') !== 'inactive';
   const { error } = operation === 'finance_classification'
     ? await client.rpc('approve_finance_classification', { record_id: record || null })
+    : operation === 'delegated_assignment'
+    ? await client.rpc('manage_local_workspace_member', { scope, subject: subject || null, enabled })
+    : operation === 'recipient_grant'
+    ? await client.rpc('manage_recipient_grant', { record_id: record || null, scope, subject: subject || null, enabled })
+    : operation === 'document_classification' || operation === 'document_grant'
+    ? await client.rpc('manage_document_access', { operation, record_id: record || null, subject: subject || null, scope: scope || null, enabled })
+    : operation === 'operational_classification'
+    ? await client.rpc('classify_operational_record', { record_id: record || null, scope, kind: fields('kind') })
+    : operation === 'program_classification'
+    ? await client.rpc('classify_program_record', { record_id: record || null, scope, kind: fields('kind') })
     : await client.rpc('manage_workspace_access', {
     operation, subject: subject || null, scope: scope || null, record_id: record || null,
     requested_role: fields('role') || null, enabled,
@@ -42,4 +53,20 @@ export async function createSyntheticInvitation(form: FormData) {
   if (invitation.error || !invitation.data.user) redirect('/settings?access=failed#administration');
   revalidatePath('/settings');
   redirect('/settings?access=invited#administration');
+}
+
+export async function inviteAccount(form: FormData) {
+  const { client } = await crmContext();
+  const { data, error } = await client.rpc('is_workspace_admin');
+  const operator = data === true && !error ? hostedAuthOperator() : null;
+  const origin = accountEmailOrigin();
+  const email = String(form.get('email') ?? '').trim().toLowerCase();
+  const fullName = String(form.get('fullName') ?? '').trim();
+  if (!operator || !origin || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      || !fullName || fullName.length > 100) redirect('/settings?access=failed#administration');
+  const invitation = await operator.auth.admin.inviteUserByEmail(email, {
+    redirectTo: origin + '/auth/confirm', data: { full_name: fullName },
+  });
+  revalidatePath('/settings');
+  redirect(invitation.error ? '/settings?access=failed#administration' : '/settings?access=sent#administration');
 }

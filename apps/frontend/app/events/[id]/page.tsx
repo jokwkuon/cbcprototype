@@ -4,7 +4,8 @@ import { Shell } from '../../../components/shell';
 import { PageHeader } from '../../../components/ui';
 import { crmContext } from '../../../lib/crm-context';
 import { localDate } from '../../../lib/presentation';
-import { changeRegistration } from '../actions';
+import { assignedWorkspaces } from '../../../lib/assigned-workspaces';
+import { changeRegistration, updateEvent } from '../actions';
 
 type Registration = {
   contact_id: string;
@@ -15,6 +16,8 @@ type Registration = {
 
 const messages: Record<string, string> = {
   saved: 'Registration updated.',
+  'event-saved': 'Event updated.',
+  'event-save-failed': 'The changes could not be saved. Check the event details and your access.',
   'already-registered': 'This person already has a registration.',
   'save-failed': 'The registration could not be updated. Check its current status and try again.',
 };
@@ -26,10 +29,12 @@ export default async function EventPage({ params, searchParams }: {
   const { id } = await params;
   const { q = '', result } = await searchParams;
   const { client, canWrite } = await crmContext();
-  const { data: event, error } = await client.from('event_instances').select('id,name,starts_at,venue,capacity')
+  const { data: event, error } = await client.from('event_instances').select('id,name,starts_at,venue,capacity,workspace_slug')
     .eq('id', id).maybeSingle();
   if (error) throw new Error('Unable to load this event.');
   if (!event) notFound();
+  const capabilities = (await assignedWorkspaces()).find(scope => scope.slug === event.workspace_slug)?.capabilities ?? [];
+  const edit = canWrite && capabilities.includes('edit');
   const search = q.trim().slice(0, 80).replaceAll(/[%_\\]/g, '');
   const [registrations, contacts] = canWrite ? await Promise.all([
     client.from('event_registrations').select('contact_id,cancelled_at,checked_in_at,contacts(first_name,last_name)')
@@ -43,7 +48,17 @@ export default async function EventPage({ params, searchParams }: {
     <PageHeader title={event.name} action={<Link className="button button-secondary" href="/events">All events</Link>} />
     <p><time dateTime={event.starts_at}>{localDate(event.starts_at, true)} Calgary time</time>{event.venue && ` · ${event.venue}`}
       {event.capacity !== null && ` · Capacity ${event.capacity}`}</p>
-    {result && Object.hasOwn(messages, result) && <p role={result === 'saved' ? 'status' : 'alert'}>{messages[result]}</p>}
+    {result && Object.hasOwn(messages, result) && <p role={['saved','event-saved'].includes(result) ? 'status' : 'alert'}>{messages[result]}</p>}
+    {edit && <details className="card p-5 my-5">
+      <summary>Edit event</summary>
+      <form action={updateEvent.bind(null, id)} className="grid gap-3 mt-4">
+        <label>Event name<input name="name" defaultValue={event.name} required maxLength={160}/></label>
+        <label>Start time (UTC)<input type="datetime-local" name="startsAt" defaultValue={new Date(event.starts_at).toISOString().slice(0,16)} required/></label>
+        <label>Venue<input name="venue" defaultValue={event.venue ?? ''} maxLength={240}/></label>
+        <label>Capacity<input name="capacity" type="number" min={0} max={999999999} defaultValue={event.capacity ?? ''}/></label>
+        <button className="button button-primary" type="submit">Save event</button>
+      </form>
+    </details>}
     {canWrite && <section className="card p-5 my-5">
       <h2>Registrations and check-in</h2>
       <form className="flex gap-3 my-4">

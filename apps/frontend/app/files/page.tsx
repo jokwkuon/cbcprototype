@@ -1,3 +1,4 @@
+import { documentUploadsEnabled } from '../../lib/deployment';
 import Link from 'next/link';
 import { Shell } from '../../components/shell';
 import { PageHeader } from '../../components/ui';
@@ -17,7 +18,7 @@ const messages: Record<string, string> = {
 export default async function FilesPage({ searchParams }: { searchParams: Promise<{ q?: string; view?: string; result?: string }> }) {
   const { q = '', view, result } = await searchParams;
   const { client, profile } = await crmContext();
-  const canUpload = canUploadWorkspaceFile(profile.role);
+  const canUpload = documentUploadsEnabled() && canUploadWorkspaceFile(profile.role);
   const trashed = view === 'trash';
   const search = q.trim().slice(0, 120);
   const literal = search.replace(/[\\%_]/g, char => `\\${char}`);

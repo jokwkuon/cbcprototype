@@ -1,4 +1,5 @@
 import { readAll } from "./read-all";
+import { assignedWorkspaces } from './assigned-workspaces';
 import { crmContext } from "./crm-context";
 import { validId } from "./crm-validation";
 import type { FieldDefinition } from "./crm-fields";
@@ -49,6 +50,12 @@ export async function programFormData(kind: ProgramKind, id?: string, program?: 
       fields.push({ name: "graduation_date", label: "Graduation Date", type: "date" }, { name: "notes", label: "Notes", type: "textarea" });
     }
   }
+  if (!id && (kind === 'program' || kind === 'recipient')) {
+    const scopes = (await assignedWorkspaces()).filter(scope =>
+      scope.capabilities.includes('create') && scope.capabilities.includes('restricted'));
+    if (scopes.length) fields.unshift({ name: 'workspace_slug', label: 'Workspace', type: 'select', required: true,
+      options: [{ id: '', name: 'Choose a workspace' }, ...scopes.map(scope => ({ id: scope.slug, name: scope.name }))] });
+  }
   let row: Record<string, string | number | null> = {};
   if (id) {
     const { data, error } = await client.from(kind === "enrollment" ? "program_enrollment_details" : programTables[kind]).select("*").eq("id", id).maybeSingle();
@@ -56,5 +63,9 @@ export async function programFormData(kind: ProgramKind, id?: string, program?: 
   }
   const values: Record<string, string | number | null> = id ? { id } : {};
   for (const field of fields) values[field.name] = row[field.name] ?? (field.name === "program_id" && program && validId(program) ? program : "");
+  if (!id && fields[0]?.name === 'workspace_slug') {
+    const options = (fields[0].options ?? []).filter(option => option.id);
+    values.workspace_slug = options.length === 1 ? options[0].id : '';
+  }
   return { fields, values };
 }

@@ -18,7 +18,7 @@ export default async function AnalyticsPage({ searchParams }: {
     && (await client.rpc('finance_access', { capability: 'view' })).data === true;
   if (!finance) return <Shell>
     <PageHeader title="Analytics Studio" action={<Link className="button button-secondary" href="/reports">Existing reports</Link>} />
-    <p>The cash analysis workspace requires Finance access.</p>
+    <p>Explore the reports available to your account.</p><Link href="/reports">Browse reports</Link>
   </Shell>;
 
   const today = await businessToday(client);
@@ -35,6 +35,7 @@ export default async function AnalyticsPage({ searchParams }: {
   const metric = snapshot?.definition ?? catalog.data;
   return <Shell>
     <PageHeader title="Analytics Studio" action={<Link className="button button-secondary" href="/reports">Existing reports</Link>} />
+    <p className="my-3"><Link href="/giving">Funding records</Link></p>
     <section className="card p-5 mb-5">
       <h2>Cash received</h2>
       {metric && <p>{metric.formula} {metric.date_basis} Metric version {metric.version}.</p>}

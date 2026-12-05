@@ -53,7 +53,7 @@ const server=http.createServer(async(req,res)=>{
   if(relationshipBehavior.writeFailure&&req.method==="PATCH")return send(503,{message:"Fictional relationship save failure"});
   if(failActivities&&(["activities","activity_contacts","tasks","follow_ups","activity_today","activity_last_contact","save_activity"].includes(table)))return send(500,{message:"Synthetic activity query failure"});
   const activeReport=reportFixture;
-  if(activeReport?.failure===table)return send(500,{message:"Synthetic report query failed"});
+  if(activeReport?.failure===table||(table==='program_enrollment_exports'&&activeReport?.failure==='program_enrollment_details'))return send(500,{message:"Synthetic report query failed"});
   if(activeReport&&["giving_summary","contribution_details","giving_receipts","opportunities"].includes(table)){
     if(table==="giving_summary"&&activeReport.delay)await new Promise(resolve=>setTimeout(resolve,activeReport.delay));
     if(activeReport.failure===table)return send(500,{message:"Synthetic report query failed"});

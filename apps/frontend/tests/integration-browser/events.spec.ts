@@ -45,6 +45,11 @@ test('REQ-005/008/010 creates an event season and distinguishes registration fro
   await page.getByLabel('Season', { exact: true }).selectOption({ label: `${seriesName} · Winter sessions` });
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('link', { name: eventName, exact: true }).click();
+  await page.getByText('Edit event', { exact: true }).click();
+  await page.getByLabel('Venue', { exact: true }).fill('Cedar Grove Community Hall');
+  await page.getByRole('button', { name: 'Save event', exact: true }).click();
+  await expect(page.getByRole('status')).toHaveText('Event updated.');
+  await expect(page.getByText(/Cedar Grove Community Hall/)).toBeVisible();
   await page.getByLabel('Find a contact by last name').fill(person!.last_name);
   await page.getByRole('button', { name: 'Search contacts' }).click();
   await page.getByLabel('Contact', { exact: true }).selectOption(records.contactIds[0]);

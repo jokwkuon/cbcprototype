@@ -190,3 +190,57 @@ test('REQ-008 Settings deactivation and reactivation take effect on the same ses
     })).error?.code).toBeUndefined();
   }
 });
+
+test('REQ-008/010 program records and export data are checked at the PostgREST boundary', async () => {
+  const seed = read('program-records.json');
+  const scholarship = await apiLogin('scholarship');
+  const unassigned = await apiLogin('unassigned');
+  const recipient = seed.recipientIds[0];
+  const enrollment = seed.enrollmentIds[0];
+  const allowed = await scholarship.from('program_enrollment_details').select('id').eq('id', enrollment).single();
+  expect(allowed.error?.code).toBeUndefined();
+  expect(allowed.data?.id).toBe(enrollment);
+  expect((await scholarship.from('program_recipients').select('id').eq('id', recipient)).data).toEqual([{ id: recipient }]);
+  expect((await scholarship.from('program_enrollment_exports').select('id')).data).toEqual([]);
+  expect((await unassigned.from('program_recipients').select('id')).data).toEqual([]);
+  expect((await unassigned.from('program_enrollments').select('id')).data).toEqual([]);
+  const aggregate = await unassigned.rpc('program_summary', { p_program_id: seed.programIds[0] });
+  expect(aggregate.error?.code).toBeUndefined();
+  expect(aggregate.data).toMatchObject({ participants: 0, enrollments: 0, known_support: null });
+});
+
+test('REQ-008/012 confidential document grants and delegated membership are immediately enforced', async () => {
+  const admin = await apiLogin('admin');
+  const manager = await apiLogin('scholarship');
+  const unassigned = await apiLogin('unassigned');
+  const leadership = await apiLogin('leadership');
+  const record = read('document-records.json').ids[1];
+  const leadershipId = account('leadership').id;
+  const unassignedId = account('unassigned').id;
+  const managerId = account('scholarship').id;
+  const grant = { operation: 'document_grant', record_id: record, subject: leadershipId };
+  const assign = { operation: 'assignment', scope: 'scholarship', subject: managerId, enabled: true };
+  const delegate = { scope: 'scholarship', subject: unassignedId };
+  const document = () => leadership.from('documents').select('id').eq('id', record);
+  expect((await document()).data).toEqual([]);
+  expect((await unassigned.from('tasks').select('id')).data).toEqual([]);
+  expect((await unassigned.from('event_instances').select('id')).data).toEqual([]);
+  expect((await unassigned.rpc('manage_local_workspace_member', { ...delegate, enabled: true })).error?.code).toBe('42501');
+  try {
+    expect((await admin.rpc('manage_document_access', { ...grant, enabled: true })).error?.code).toBeUndefined();
+    expect((await document()).data).toEqual([{ id: record }]);
+    expect((await admin.rpc('manage_document_access', { ...grant, enabled: false })).error?.code).toBeUndefined();
+    expect((await document()).data).toEqual([]);
+    expect((await admin.rpc('manage_workspace_access', { ...assign, permissions: ['view', 'restricted', 'manage_members'] })).error?.code).toBeUndefined();
+    expect((await manager.rpc('manage_local_workspace_member', { ...delegate, scope: 'leadership', enabled: true })).error?.code).toBe('42501');
+    expect((await manager.rpc('manage_local_workspace_member', { ...delegate, enabled: true })).error?.code).toBeUndefined();
+    expect((await unassigned.from('workspaces').select('slug')).data).toEqual([{slug:'scholarship'}]);
+    expect((await unassigned.from('program_recipients').select('id')).data).toEqual([]);
+    expect((await manager.rpc('manage_local_workspace_member', { ...delegate, enabled: false })).error?.code).toBeUndefined();
+    expect((await unassigned.from('workspaces').select('slug')).data).toEqual([]);
+  } finally {
+    await admin.rpc('manage_document_access', { ...grant, enabled: false });
+    await admin.rpc('manage_workspace_access', { ...assign, subject: unassignedId, enabled: false });
+    await admin.rpc('manage_workspace_access', { ...assign, permissions: ['view', 'restricted'] });
+  }
+});

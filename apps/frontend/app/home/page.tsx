@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import { ActionQueue } from '../../components/action-queue';
-import { FinancialSummary } from '../../components/giving';
+import { WorkspaceHome } from './workspace-home';
 import { Shell } from '../../components/shell';
 import { PageHeader } from '../../components/ui';
 import { crmContext } from '../../lib/crm-context';
 import { assignedWorkspaces } from '../../lib/assigned-workspaces';
-import { readAll } from '../../lib/read-all';
 import { localDate } from '../../lib/presentation';
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ work?: string; workPage?: string; workspace?: string }> }) {
@@ -14,24 +13,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (workspace) {
     const selected = (await assignedWorkspaces()).find(item => item.slug === workspace);
     if (!selected) return <Shell><PageHeader title="Home"/><p>Workspace unavailable.</p><Link href="/home">All my work</Link></Shell>;
-    if (selected.slug === 'finance' && selected.capabilities.includes('restricted')) return <Shell>
-      <PageHeader title={selected.name} action={<Link href="/home">All my work</Link>}/>
-      <FinancialSummary/>
-    </Shell>;
-    const pairings = await readAll<{ id: string; next_action: string; action_due_date: string | null }>(
-      (from, to) => client.from('mentorship_pairs').select('id,next_action,action_due_date', { count: 'exact' })
-        .eq('workspace_slug', selected.slug).not('next_action', 'is', null).order('id').range(from, to),
-    ).catch(() => null);
-    return <Shell>
-      <PageHeader title={selected.name} action={<Link href="/home">All my work</Link>}/>
-      <section className="card p-5"><h2>Recorded follow-ups</h2>
-        {pairings === null ? <p role="alert">Follow-ups could not be loaded.</p>
-          : pairings.length ? <ul>{pairings.slice(0, 5).map(pair => <li key={pair.id} className="follow-up-row">
-            <Link href={`/mentorship/${pair.id}`}>{pair.next_action}</Link>
-            {pair.action_due_date && <p>{localDate(pair.action_due_date)}</p>}
-          </li>)}</ul> : <p>No scoped follow-ups are available.</p>}
-      </section>
-    </Shell>;
+    return <WorkspaceHome scope={selected}/>;
   }
   const scope = work === 'team' || work === 'unassigned' ? work : 'mine';
   const finance = (profile.role === 'finance' || profile.role === 'admin')

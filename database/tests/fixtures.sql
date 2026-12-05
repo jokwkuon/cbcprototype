@@ -21,3 +21,19 @@ select 'finance',id,case when role in ('admin','finance')
   then array['view','create','edit','export','restricted']::public.workspace_capability[]
   else array['view','export','restricted']::public.workspace_capability[] end
 from public.profiles where is_active;
+
+insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+select 'scholarship',id,case when role in ('admin','staff')
+ then array['view','create','edit','export','restricted']::public.workspace_capability[]
+ else array['view','export','restricted']::public.workspace_capability[] end
+from public.profiles where is_active;
+
+insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+select 'leadership',id,array['view','create','edit','restricted']::public.workspace_capability[]
+from public.profiles where is_active and role='admin';
+
+insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+select workspace.slug,p.id,case when p.role in ('admin','staff')
+ then array['view','create','edit']::public.workspace_capability[]
+ else array['view']::public.workspace_capability[] end
+from public.profiles p cross join (values ('operations'),('events')) workspace(slug) where p.is_active;
