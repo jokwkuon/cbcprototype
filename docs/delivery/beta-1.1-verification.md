@@ -52,3 +52,7 @@ The first Sprint 2 push passed integration. Its synthetic frontend fixture lacke
 The full local Chromium run passed 63 of 63, including the existing PDF import, Giving, CRM and membership journeys. The Finance journey denied direct tables, views, summary and snapshot RPCs to unassigned, Scholarship and Leadership personas. The unassigned browser account was also denied CSV export. The synthetic browser suite passed 37 of 37 using the updated fixture.
 
 Final focused real Chromium rerun passed 4 of 4. It covered assignment and revocation, Finance API/report restrictions and dashboard totals, local pending invitations, and deactivation/reactivation on the same authenticated session. Earlier focused reruns hit an overlong combined account test and a leftover fixture assignment after timeout. Separate journeys and fixture-specific cleanup resolved both.
+
+### Dependency audit follow-up
+
+[Verification 47454417841](https://github.com/jokwkuon/cbcprototype/actions/runs/47454417841) passed database and integration. Integration passed 65 browser cases and 335 Auth/PostgREST checks. The frontend job stopped at newly published dependency advisories. The scoped overrides now resolve cross-spawn 7.1.1 and minimatch 11.0.10. Local audit reported zero findings after the patch, and TypeScript, ESLint and all 36 unit tests passed. [cross-spawn advisory](https://github.com/advisories/GHSA-w3gc-668g-rf8f) · [minimatch advisory](https://github.com/advisories/GHSA-3924-r96c-gp9w)
