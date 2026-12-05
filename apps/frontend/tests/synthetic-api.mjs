@@ -61,6 +61,8 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader("Content-Range","*/0");return send(200,[]);
   }
   if(url.pathname.includes("/rpc/")){
+    if(table==="finance_access")return send(200,body.capability==='view'||body.capability==='export'||["admin","finance"].includes(profile.role));
+    if(table==="is_workspace_admin")return send(200,false);
     if(table==="giving_summary"&&emptyFinancialSummary)return send(200,{year:body.p_year,period_end:today(),comparison_basis:"Synthetic empty calendar year",annual_cash:"0",lifetime_cash:"0",prior_cash:"0",pledged:"0",outstanding:"0",in_kind_declared:"0",yoy_delta:"0",yoy_percent:null});
     if(table==="program_summary"){
       let rows=tables.program_enrollments;
@@ -93,6 +95,10 @@ const server=http.createServer(async(req,res)=>{
   }
   const taskRows=tables.tasks.map(task=>{const a=tables.activities.find(a=>a.id===task.activity_id);return {...task,status:task.completed_at?"Complete":task.due_date&&task.due_date<today()?"Overdue":"Open",organization_id:a?.organization_id,organization_name:tables.organizations.find(o=>o.id===a?.organization_id)?.name??null,activity_purpose:a?.purpose??null,activity_type:a?.activity_type,owner_name:profiles.find(p=>p.id===task.owner_id&&p.role==="staff"&&(profile.role==="admin"||p.id===profile.id&&profile.role==="staff"))?.full_name??null};});
   let rows=table==="profiles"?[profile]:table==="staff_directory"?profiles.filter(p=>p.role==="staff"&&(profile.role==="admin"||p.id===profile.id&&profile.role==="staff")).map(p=>({id:p.id,display_name:p.full_name})):table==="follow_ups"?taskRows:tables[table];
+  if(table==="workspace_assignments") rows=[
+    {user_id:profile.id,workspace_slug:"mentorship",capabilities:["view","export"],workspaces:{name:"Mentorship",archived:false}}
+  ];
+  if(table==="mentorship_pairs") rows=[];
   if(table==="organization_directory") rows=tables.organizations.map(r=>({...r,name:r.name,context:r.industry||"Industry not recorded",status:r.relationship_status||"Prospect",category:r.organization_type||"Type not recorded",categoryId:r.organization_type||"",location:r.location||"",priority:r.priority_level||"Medium",email:"",search_text:[r.name,r.industry,r.organization_type,r.location,r.id].filter(Boolean).join(" ")}));
   if(table==="contact_directory") rows=tables.contacts.map(r=>{const o=tables.organizations.find(o=>o.id===r.organization_id);return {...r,name:`${r.first_name} ${r.last_name}`,context:r.title||"Title not recorded",status:r.contact_type||"Type not recorded",category:o?.name||"Not linked",categoryId:r.organization_id||"",email:r.email||"",location:"",priority:"",search_text:[r.first_name,r.last_name,r.title,o?.name,r.email,r.id].filter(Boolean).join(" ")};});
   if(table==="program_recipient_details") rows=tables.program_recipients.map(r=>({id:r.id,display_name:r.name||"Recipient",alumni_since:r.alumni_since??null,alumni_cash:r.alumni_cash??null}));

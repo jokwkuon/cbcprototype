@@ -25,6 +25,13 @@ for (const account of result.slice(0,5)) {
  values ('mentorship','${uuid(account.id)}',array[${permissions}]::public.workspace_capability[])
  on conflict (workspace_slug,user_id) do nothing;`);
 }
+for (const account of result.slice(0,5)) {
+ const writer=['admin','finance'].includes(account.role);
+ const permissions=writer?"'view','create','edit','export','restricted'":"'view','export','restricted'";
+ sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+ values ('finance','${uuid(account.id)}',array[${permissions}]::public.workspace_capability[])
+ on conflict (workspace_slug,user_id) do nothing;`);
+}
 for (const [name,scope] of [['leadership','leadership'],['scholarship','scholarship']]) {
  const account=result.find(item=>item.name===name);
  sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)

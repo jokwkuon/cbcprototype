@@ -16,3 +16,8 @@ select 'mentorship',id,case when role in ('admin','staff')
   then array['view','create','edit','export','restricted']::public.workspace_capability[]
   else array['view','export','restricted']::public.workspace_capability[] end
 from public.profiles where is_active;
+insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
+select 'finance',id,case when role in ('admin','finance')
+  then array['view','create','edit','export','restricted']::public.workspace_capability[]
+  else array['view','export','restricted']::public.workspace_capability[] end
+from public.profiles where is_active;

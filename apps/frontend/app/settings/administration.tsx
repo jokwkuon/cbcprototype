@@ -1,3 +1,4 @@
+import { syntheticAuthOperator } from '../../lib/synthetic-auth-admin';
 import { crmContext } from '../../lib/crm-context';
 import { createSyntheticInvitation, manageAccess } from './actions';
 
@@ -10,34 +11,39 @@ export async function Administration({ notice }: { notice?: string }) {
   const { client, user } = await crmContext();
   const check = await client.rpc('is_workspace_admin');
   if (check.data !== true) return null;
-  const [profiles, workspaces, assignments, audit, review] = await Promise.all([
+  const operator = syntheticAuthOperator();
+  const [profiles, workspaces, assignments, audit, review, financeReview, authAccounts] = await Promise.all([
     client.from('profiles').select('id,full_name,role,is_active').order('full_name'),
     client.from('workspaces').select('slug,name,archived').order('name'),
     client.from('workspace_assignments').select('user_id,workspace_slug,capabilities'),
     client.from('workspace_permission_audit').select('id,actor_id,occurred_at,entity,action,before_values,after_values')
       .order('id', { ascending: false }).limit(15),
     client.rpc('mentorship_review_queue'),
+    client.rpc('finance_review_queue'),
+    operator?.auth.admin.listUsers({ perPage: 100 }),
   ]);
-  if (profiles.error || workspaces.error || assignments.error || audit.error || review.error) {
+  if (profiles.error || workspaces.error || assignments.error || audit.error || review.error || financeReview.error) {
     return <section className="card p-6"><h2>Account administration</h2><p role="alert">Administration could not be loaded.</p></section>;
   }
   const activeWorkspaces = workspaces.data.filter(workspace => !workspace.archived);
+  const pendingInvitations = new Set(authAccounts?.data?.users.filter(account =>
+    account.invited_at && !account.email_confirmed_at).map(account => account.id));
   const names = new Map(profiles.data.map(profile => [profile.id, profile.full_name]));
   return <section className="card p-6 my-5" id="administration">
     <h2>Account administration</h2>
     {notice === 'failed' ? <p role="alert">The change could not be saved. Check the fields and your permissions.</p>
       : notice === 'invited' ? <p role="status">Synthetic invitation created.</p>
       : notice === 'saved' ? <p role="status">Access updated.</p> : null}
-    <details className="my-4"><summary>Create synthetic invitation</summary>
+    {operator && <details className="my-4"><summary>Create synthetic invitation</summary>
       <form action={createSyntheticInvitation} className="grid gap-3 my-3">
         <label>Full name <input name="fullName" required maxLength={100}/></label>
         <label>Synthetic email <input name="email" type="email" placeholder="avery@example.test" required/></label>
         <button className="button" type="submit">Create invitation</button>
       </form>
-    </details>
+    </details>}
     <h3>Users</h3>
     {profiles.data.map(profile => <details key={profile.id} className="my-3">
-      <summary>{profile.full_name} · {profile.role} · {profile.is_active ? 'Active' : 'Inactive'}</summary>
+      <summary>{profile.full_name} · {profile.role} · {profile.is_active ? pendingInvitations.has(profile.id) ? 'Invited' : 'Active' : 'Inactive'}</summary>
       {profile.id === user.id ? <p>Signed-in administrator</p> : <>
         <form action={manageAccess} className="grid gap-3 my-3">
           <input type="hidden" name="operation" value="account"/>
@@ -104,6 +110,13 @@ export async function Administration({ notice }: { notice?: string }) {
           <option value="restricted">Restricted</option><option value="workspace">Workspace</option>
         </select></label>
         <button className="button" type="submit">Classify record</button>
+      </form>)}
+      {financeReview.data.length === 0 && <p>No funding records are waiting for classification.</p>}
+      {financeReview.data.map((record: { id: string }) => <form key={record.id} action={manageAccess} className="grid gap-2 my-3">
+        <input type="hidden" name="operation" value="finance_classification"/>
+        <input type="hidden" name="record" value={record.id}/>
+        <p>Funding commitment <code>{record.id}</code></p>
+        <button className="button" type="submit">Classify as restricted Finance</button>
       </form>)}
     </details>
     <details className="my-4"><summary>Individual mentorship access</summary>

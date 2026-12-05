@@ -14,7 +14,8 @@ export default async function AnalyticsPage({ searchParams }: {
 }) {
   const { client, profile } = await crmContext();
   const params = await searchParams;
-  const finance = profile.role === 'admin' || profile.role === 'finance';
+  const finance = (profile.role === 'admin' || profile.role === 'finance')
+    && (await client.rpc('finance_access', { capability: 'view' })).data === true;
   if (!finance) return <Shell>
     <PageHeader title="Analytics Studio" action={<Link className="button button-secondary" href="/reports">Existing reports</Link>} />
     <p>The cash analysis workspace requires Finance access.</p>

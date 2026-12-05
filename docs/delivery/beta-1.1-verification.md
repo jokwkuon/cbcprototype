@@ -42,3 +42,13 @@ The new real-Chromium journey exercises Settings, Scholarship assignment and sel
 Desktop and mobile Settings screenshots were opened and inspected. The account and permissions controls fit both viewports. The synthetic screenshots remain under the local private test directory.
 
 The final focused authorization test passed with both viewport assertions. TypeScript, the production build and source ESLint passed. The local lint command excluded the generated presentation build directory.
+
+### Finance verification
+
+The local test stack applied `20261204205046_finance_workspace_scope.sql`. Fresh PostgreSQL replay passed 321 SQL assertions, including historical commitment/receipt quarantine, administrative approval and exact amounts. The Supabase local security advisor reported zero findings.
+
+The first Sprint 2 push passed integration. Its synthetic frontend fixture lacked an authorized workspace assignment, so a report error-path test hit the access gate first. Its logical restore comparison also reported a different ACL representation for the administrator allowlist. The fixture now models an explicitly authorized reader for the error-path test. The catalog compares effective grants and still checks every object and row. The repeated local restore reconciled 39 tables, 64 complete rows and 1,076 catalog objects. Exact-cent balances and inactive access passed after restoration.
+
+The full local Chromium run passed 63 of 63, including the existing PDF import, Giving, CRM and membership journeys. The Finance journey denied direct tables, views, summary and snapshot RPCs to unassigned, Scholarship and Leadership personas. The unassigned browser account was also denied CSV export. The synthetic browser suite passed 37 of 37 using the updated fixture.
+
+Final focused real Chromium rerun passed 4 of 4. It covered assignment and revocation, Finance API/report restrictions and dashboard totals, local pending invitations, and deactivation/reactivation on the same authenticated session. Earlier focused reruns hit an overlong combined account test and a leftover fixture assignment after timeout. Separate journeys and fixture-specific cleanup resolved both.

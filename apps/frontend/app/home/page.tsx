@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ActionQueue } from '../../components/action-queue';
+import { FinancialSummary } from '../../components/giving';
 import { Shell } from '../../components/shell';
 import { PageHeader } from '../../components/ui';
 import { crmContext } from '../../lib/crm-context';
@@ -13,6 +14,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   if (workspace) {
     const selected = (await assignedWorkspaces()).find(item => item.slug === workspace);
     if (!selected) return <Shell><PageHeader title="Home"/><p>Workspace unavailable.</p><Link href="/home">All my work</Link></Shell>;
+    if (selected.slug === 'finance' && selected.capabilities.includes('restricted')) return <Shell>
+      <PageHeader title={selected.name} action={<Link href="/home">All my work</Link>}/>
+      <FinancialSummary/>
+    </Shell>;
     const pairings = await readAll<{ id: string; next_action: string; action_due_date: string | null }>(
       (from, to) => client.from('mentorship_pairs').select('id,next_action,action_due_date', { count: 'exact' })
         .eq('workspace_slug', selected.slug).not('next_action', 'is', null).order('id').range(from, to),
@@ -29,7 +34,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     </Shell>;
   }
   const scope = work === 'team' || work === 'unassigned' ? work : 'mine';
-  const finance = profile.role === 'finance' || profile.role === 'admin';
+  const finance = (profile.role === 'finance' || profile.role === 'admin')
+    && (await client.rpc('finance_access', { capability: 'create' })).data === true;
   const now = new Date().toISOString();
   const [{ data: activities, error }, events] = await Promise.all([
     client.from('activities').select('id,purpose,activity_type,occurred_at')

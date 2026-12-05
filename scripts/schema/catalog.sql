@@ -1,7 +1,8 @@
 -- REQ-008: read-only normalized public application structure; excludes data and Auth.
 -- Capture on the same PostgreSQL major version to avoid deparser differences.
+-- pg_dump may omit an explicit relation ACL identical to the implicit default. Compare effective grants.
 with objects as (
- select 'relation:'||c.relname as key, jsonb_build_object('kind',c.relkind,'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity,'options',(select jsonb_agg(x order by x) from unnest(c.reloptions) x),'acl',(select jsonb_agg(x::text order by x::text) from unnest(c.relacl) x)) as value
+ select 'relation:'||c.relname as key, jsonb_build_object('kind',c.relkind,'rls',c.relrowsecurity,'force_rls',c.relforcerowsecurity,'options',(select jsonb_agg(x order by x) from unnest(c.reloptions) x),'acl',(select jsonb_agg(x::text order by x::text) from unnest(coalesce(c.relacl,acldefault(case when c.relkind='S' then 's'::"char" else 'r'::"char" end,c.relowner))) x)) as value
  from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind in ('r','p','v','m','S')
  union all
  select 'column:'||c.relname||'.'||a.attname, jsonb_build_object('type',format_type(a.atttypid,a.atttypmod),'not_null',a.attnotnull,'default',pg_get_expr(d.adbin,d.adrelid),'identity',a.attidentity,'generated',a.attgenerated,'position',a.attnum,'acl',(select jsonb_agg(x::text order by x::text) from unnest(a.attacl) x))

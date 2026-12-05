@@ -6,7 +6,16 @@ import type { FieldDefinition } from "./crm-fields";
 export type Contribution={id:string;organization_id:string|null;contact_id:string|null;organization_name:string|null;contact_name:string;contribution_date:string;amount:string;contribution_type:string;sponsorship_level:string|null;funding_status:string;program_id:string|null;event_id:string|null;program_name:string|null;event_name:string|null;agreement_start:string|null;agreement_end:string|null;renewal_date:string|null;notes:string|null;cash_received:string;pledged:string;outstanding:string;payment_status:string;currency:string};
 export type Receipt={id:string;contribution_id:string;received_on:string;amount:string;reference:string|null;is_void:boolean;void_reason:string|null};
 export type GivingSummary={year:number;as_of:string;period_end:string;prior_period_end:string;annual_cash:string;prior_cash:string;lifetime_cash:string;pledged:string;outstanding:string;in_kind_declared:string;yoy_delta:string;yoy_percent:string|null;comparison_basis:string};
-export async function financeContext(){const ctx=await crmContext();return {...ctx,financialWriter:["admin","finance"].includes(ctx.profile.role)};}
+export async function financeContext() {
+ const ctx=await crmContext();
+ const [view,create,edit]=await Promise.all(
+   ['view','create','edit'].map(capability=>ctx.client.rpc('finance_access',{capability})),
+ );
+ const legacyWriter=['admin','finance'].includes(ctx.profile.role);
+ return {...ctx,financialReader:view.data===true,
+   financialWriter:legacyWriter&&(create.data===true||edit.data===true),
+   financialCreator:legacyWriter&&create.data===true,financialEditor:legacyWriter&&edit.data===true};
+}
 type Client=Awaited<ReturnType<typeof crmContext>>["client"];
 export async function contributions(client:Client,filter?:{organization?:string;contact?:string;id?:string},complete=false) {
  let q=client.from("contribution_details").select("*",complete?{count:"exact"}:undefined).order("contribution_date",{ascending:false}).order("id");

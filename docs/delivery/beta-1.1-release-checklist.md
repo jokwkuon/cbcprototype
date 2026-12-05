@@ -24,3 +24,8 @@ Before any separately authorized hosting change, use an isolated staging project
 - [x] Implement workspace assignments, audited Settings controls and RLS for Mentorship pairings and check-ins.
 - [ ] Scope finance, program recipients and confidential document data. Close privileged RPC and export paths for those domains.
 - [ ] Verify invitation lifecycle and audit coverage, manager delegation, scoped events and tasks, and approval of the complete access matrix.
+
+- [x] Scope Funding commitments, receipts, linked metadata and snapshot access. Verify privileged PDF and analytics routines and historical Finance review.
+- [ ] Add Scholarship record-level authorization and standalone confidential document scope before advancing the release verdict.
+
+Workspace administration recovery requires a trusted database operator. If workspace administrators cannot sign in, verify control of a designated recovery identity and restore its active Admin profile and administrator allowlist entry in one reviewed transaction. Confirm a protected Settings session and record the recovery outside the application. CBC still needs to name the operator and recovery identity.

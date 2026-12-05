@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { expect, test, type Page } from '@playwright/test';
 import { chmodSync, mkdirSync, readFileSync } from 'node:fs';
@@ -37,6 +38,11 @@ test('REQ-008/011 Settings assigns, revokes and audits access through real Auth 
   const person = account('unassigned').id;
   const params = { operation: 'assignment', subject: person, scope: 'mentorship' };
   const getPair = () => staff.from('mentorship_details').select('id').eq('id', fixture.pairId);
+  // A timed-out earlier run may leave assignments on this dedicated test persona.
+  for (const scope of ['scholarship', 'mentorship']) {
+    const reset = await admin.rpc('manage_workspace_access', { ...params, scope, enabled: false });
+    expect(reset.error?.code).toBeUndefined();
+  }
   const prior = await admin.from('workspace_assignments').select('workspace_slug').eq('user_id', person);
   expect(prior.error?.code).toBeUndefined();
   expect(prior.data).toEqual([]);
@@ -95,11 +101,92 @@ test('REQ-008/011 Settings assigns, revokes and audits access through real Auth 
     expect((await getPair()).data).toEqual([]);
     await page.getByText('Recent administrative changes', { exact: true }).click();
     await expect(page.getByText(/workspace assignments · delete/).first()).toBeVisible();
+
   } finally {
     await actorPage.close();
     for (const scope of ['scholarship', 'mentorship']) {
       const result = await admin.rpc('manage_workspace_access', { ...params, scope, enabled: false });
       expect(result.error?.code).toBeUndefined();
     }
+  }
+});
+
+test('REQ-004/008 finance scope gates base relations, summaries, snapshot RPCs, dashboard and exports', async ({ page }) => {
+  const finance = await apiLogin('finance');
+  const staff = await apiLogin('unassigned');
+  const scholarship = await apiLogin('scholarship');
+  const leadership = await apiLogin('leadership');
+  const giving = read('giving-records.json');
+  const contribution = giving.contributionIds[0];
+  const financeRecord = await finance.from('contribution_details').select('id,amount').eq('id', contribution).single();
+  expect(financeRecord.error?.code).toBeUndefined();
+  expect(financeRecord.data).toEqual({ id: contribution, amount: '2000' });
+  const summary = await finance.rpc('giving_summary', { p_year: giving.year });
+  expect(summary.error?.code).toBeUndefined();
+  expect(Number(summary.data.annual_cash)).toBeGreaterThanOrEqual(750);
+  for (const denied of [staff, scholarship, leadership]) {
+    for (const table of ['contributions', 'cash_receipts', 'giving_document_links', 'contribution_details', 'giving_receipts']) {
+      const result = await denied.from(table).select('id', { count: 'exact' });
+      expect(result.error?.code).toBeUndefined();
+      expect(result.count).toBe(0);
+    }
+    expect((await denied.rpc('giving_summary', { p_year: giving.year })).error?.code).toBe('42501');
+    expect((await denied.rpc('save_cash_received_snapshot', {
+      period_start: `${giving.year}-01-01`, period_end: `${giving.year}-12-31`,
+    })).error?.code).toBe('42501');
+  }
+  expect((await staff.rpc('approve_finance_classification', { record_id: contribution })).error?.code).toBe('42501');
+  await browserLogin(page, 'unassigned');
+  await page.goto('/giving');
+  await expect(page.getByText('This section requires approved Funding and Finance access.')).toBeVisible();
+  const response = await page.request.get('/reports/financial/export');
+  expect(response.status()).toBe(403);
+  expect(response.headers()['content-type'] ?? '').not.toContain('text/csv');
+  await page.goto('/dashboard');
+  const tiles = page.getByRole('region', { name: 'Executive KPIs' });
+  await expect(tiles.getByText('Sponsorship revenue', { exact: true })).toBeVisible();
+  await expect(tiles.getByText('Unavailable', { exact: true }).first()).toBeVisible();
+  await expect(tiles.getByText(/^CAD /)).toHaveCount(0);
+});
+
+test('REQ-008 Settings creates a pending synthetic Auth invitation without delivering mail', async ({ page }) => {
+  await browserLogin(page, 'admin');
+  await page.goto('/settings');
+  await page.getByText('Create synthetic invitation', { exact: true }).click();
+  const email = `avery.chen-${randomUUID()}@example.test`;
+  await page.getByLabel('Full name', { exact: true }).fill('Avery Chen');
+  await page.getByLabel('Synthetic email', { exact: true }).fill(email);
+  await page.getByRole('button', { name: 'Create invitation', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Synthetic invitation created.' })).toBeVisible();
+  const operator = createClient(env.API_URL, env.SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { data, error } = await operator.auth.admin.listUsers({ perPage: 100 });
+  expect(error?.code).toBeUndefined();
+  const user = data.users.find(item => item.email === email);
+  expect(user?.user_metadata.full_name).toBe('Avery Chen');
+  expect(user?.email_confirmed_at).toBeFalsy();
+  await expect(page.getByText('Avery Chen · viewer · Invited', { exact: true }).first()).toBeVisible();
+});
+
+test('REQ-008 Settings deactivation and reactivation take effect on the same session', async ({ page }) => {
+  const admin = await apiLogin('admin');
+  const staff = await apiLogin('scholarship');
+  const subject = account('scholarship').id;
+  const protectedRows = () => staff.from('workspaces').select('slug');
+  expect((await protectedRows()).data).toEqual([{ slug: 'scholarship' }]);
+  try {
+    await browserLogin(page, 'admin');
+    for (const [previous, next] of [['Active', 'inactive'], ['Inactive', 'active']]) {
+      await page.goto('/settings');
+      await page.getByText(`Elise Martin · staff · ${previous}`, { exact: true }).click({ timeout: 8000 });
+      await page.getByRole('combobox', { name: 'Account status', exact: true }).selectOption(next, { timeout: 8000 });
+      await page.getByRole('button', { name: 'Save account', exact: true }).click({ timeout: 8000 });
+      await expect(page.getByRole('status').filter({ hasText: 'Access updated.' })).toBeVisible();
+      expect((await protectedRows()).data).toEqual(next === 'inactive' ? [] : [{ slug: 'scholarship' }]);
+      if (next === 'inactive') expect((await staff.from('organizations').select('id')).data).toEqual([]);
+    }
+  } finally {
+    expect((await admin.rpc('manage_workspace_access', {
+      operation: 'account', subject, requested_role: 'staff', enabled: true,
+    })).error?.code).toBeUndefined();
   }
 });

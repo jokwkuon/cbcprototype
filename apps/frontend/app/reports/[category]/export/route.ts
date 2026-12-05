@@ -10,6 +10,10 @@ export async function GET(request:Request,{params}:{params:Promise<{category:str
  const started=performance.now();
  try{
  const {client}=await crmContext(),{category}=await params,url=new URL(request.url),filters:Record<string,string|string[]>={};for(const key of new Set(url.searchParams.keys())){const values=url.searchParams.getAll(key);filters[key]=values.length===1?values[0]:values;}
+ if(category==='financial'||category==='sponsor'){
+  const permission=await client.rpc('finance_access',{capability:'export'});
+  if(permission.data!==true)return new Response(null,{status:403,headers});
+ }
  let columns:string[],rows:unknown[][];
  if(category==='financial'){const r=await financialReport(client,filters);columns=['Receipt ID','Contribution ID','Received on','Amount CAD','Reference'];rows=r.periodReceipts.map(x=>[x.id,x.contribution_id,x.received_on,x.amount,x.reference]);}
  else if(category==='sponsor'){const r=await sponsorReport(client,filters.organization);columns=['Contribution ID','Contribution Date','Agreement Start','Agreement End','Renewal'];rows=r.records.map(x=>[x.id,x.contribution_date,x.agreement_start,x.agreement_end,x.renewal_date]);}
