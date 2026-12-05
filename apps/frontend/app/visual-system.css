@@ -652,3 +652,19 @@ a:focus-visible, button:focus-visible, summary:focus-visible { outline-color: #a
   .relationship-toolbar > label:not(.directory-search) { max-width: min(200px,100%); }
   .relationship-toolbar > label:not(.directory-search) select { max-width: 100%; }
 }
+
+.file-selection { flex: 0 1 300px; min-width: 0; }
+.file-picker > span:last-child { min-width: 0; overflow-wrap: break-word; }
+.file-picker > .button { flex-shrink: 0; }
+@media (max-width: 1050px) {
+  .detail-hero { flex-wrap: wrap; gap: 12px; }
+  .detail-hero > div:not(.hero-actions) { flex: 1 1 220px; min-width: 0; }
+  .detail-hero .hero-actions { flex: 1 0 100%; margin-left: 0; flex-wrap: wrap; }
+  .home-stat-grid:has(> a:nth-child(4)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .financial-summary .report-summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .main-content .financial-summary .summary-value dd { font-size: clamp(15px,2.2vw,21px); overflow-wrap: normal; }
+}
+@media (max-width: 420px) {
+  .file-selection { flex-basis: 100%; }
+  .main-content .financial-summary .summary-value { padding-inline: 10px; }
+}
