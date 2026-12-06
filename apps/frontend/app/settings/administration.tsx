@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { AccountDirectory, PermissionPreset } from './account-directory';
 import { Delegation } from './delegation';
 import { RecordChoice } from './record-choice';
@@ -16,7 +17,7 @@ export async function Administration({ notice }: { notice?: string }) {
   if (check.data !== true) return <Delegation notice={notice}/>;
   const localOperator = syntheticAuthOperator();
   const operator = localOperator ?? hostedAuthOperator();
-  const [profiles, workspaces, assignments, audit, review, financeReview, programReview, operationalReview, recordChoices, recipientChoices, authAccounts] = await Promise.all([
+  const [profiles, workspaces, assignments, audit, review, financeReview, programReview, operationalReview, recordChoices, recipientChoices, recipientGrants, authAccounts] = await Promise.all([
     client.from('profiles').select('id,full_name,role,is_active').order('full_name'),
     client.from('workspaces').select('slug,name,archived').order('name'),
     client.from('workspace_assignments').select('user_id,workspace_slug,capabilities'),
@@ -28,6 +29,8 @@ export async function Administration({ notice }: { notice?: string }) {
     client.rpc('operational_classification_queue'),
     client.rpc('confidential_record_choices'),
     client.rpc('program_recipient_grant_options'),
+    client.from('program_recipient_grants').select('recipient_id,user_id,workspace_slug,expires_at')
+      .order('expires_at', {nullsFirst:false}).order('recipient_id').order('user_id').order('workspace_slug').limit(100),
     operator?.auth.admin.listUsers({ perPage: 100 }),
   ]);
   if (profiles.error || workspaces.error || assignments.error || audit.error || review.error || financeReview.error || programReview.error || operationalReview.error || recordChoices.error || recipientChoices.error) {
@@ -37,9 +40,11 @@ export async function Administration({ notice }: { notice?: string }) {
   const activeWorkspaces = workspaces.data.filter(workspace => !workspace.archived);
   const pendingInvitations = new Set(authAccounts?.data?.users.filter(account =>
     account.invited_at && !account.email_confirmed_at).map(account => account.id));
+  const recipientNames = new Map<string,string>(recipientChoices.data.map((item: {id:string;label:string})=>[item.id,item.label]));
   const names = new Map(profiles.data.map(profile => [profile.id, profile.full_name]));
   return <section className="card home-panel my-5 administration" id="administration">
     <h2>Account administration</h2>
+    <Link className="button my-3" href="/settings/organization-fields">Organization fields</Link>
     {notice === 'failed' ? <p role="alert">The change could not be saved. Check the fields and your permissions.</p>
       : notice === 'sent' ? <p role="status">Invitation sent.</p>
       : notice === 'invited' ? <p role="status">Synthetic invitation created.</p>
@@ -169,12 +174,23 @@ export async function Administration({ notice }: { notice?: string }) {
           <option value="" disabled>Choose the user&apos;s workspace</option>
           {activeWorkspaces.map(workspace => <option value={workspace.slug} key={workspace.slug}>{workspace.name}</option>)}
         </select></label>}
+        {kind === 'recipient' && <label>Access expires (optional, UTC)<input name="recipientExpiry" type="datetime-local"/></label>}
         <RecordChoice records={kind === 'recipient' ? recipientChoices.data : records.filter(record => record.kind === kind && record.scope)}/>
         <div className="flex flex-wrap gap-2">
           <button className="button" type="submit">Grant restricted access</button>
           <button className="button" type="submit" name="intent" value="revoke">Revoke restricted access</button>
         </div>
       </form>
+      {kind === 'recipient' && <section className="mt-4" aria-label="Individual recipient grants">
+        <h3>Recipient grants</h3>
+        {recipientGrants.error ? <p role="alert">Recipient grants could not be loaded.</p> : recipientGrants.data.length ? <ul>{recipientGrants.data.map(grant=>
+          <li className="follow-up-row" key={`${grant.recipient_id}-${grant.user_id}-${grant.workspace_slug}`}>
+            <strong>{names.get(grant.user_id) ?? 'Former user'} · {recipientNames.get(grant.recipient_id) ?? 'Recipient'}</strong>
+            <p>{workspaces.data.find(item=>item.slug===grant.workspace_slug)?.name ?? 'Archived workspace'} · {grant.expires_at
+              ? `Expires ${new Date(grant.expires_at).toLocaleString('en-CA',{timeZone:'UTC'})} UTC`
+              : 'No expiration'}</p>
+          </li>)}</ul> : <p>No individual recipient grants.</p>}
+      </section>}
     </details>)}
     <details className="my-4"><summary>Recent administrative changes</summary>
       <ul>{audit.data.map(event => <li key={event.id} className="my-2">

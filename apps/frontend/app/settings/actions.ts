@@ -14,12 +14,17 @@ export async function manageAccess(form: FormData) {
   const scope = fields('scope');
   const record = fields('record');
   const enabled = fields('intent') !== 'revoke' && fields('status') !== 'inactive';
+  const expiry = fields('recipientExpiry');
+  if (operation === 'recipient_grant' && enabled && expiry &&
+      (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(expiry) || !Number.isFinite(Date.parse(expiry + 'Z')))) {
+    redirect('/settings?access=failed#administration');
+  }
   const { error } = operation === 'finance_classification'
     ? await client.rpc('approve_finance_classification', { record_id: record || null })
     : operation === 'delegated_assignment'
     ? await client.rpc('manage_local_workspace_member', { scope, subject: subject || null, enabled })
     : operation === 'recipient_grant'
-    ? await client.rpc('manage_recipient_grant', { record_id: record || null, scope, subject: subject || null, enabled })
+    ? await client.rpc('manage_recipient_grant', { record_id: record || null, scope, subject: subject || null, enabled, expiry: enabled && expiry ? expiry + 'Z' : null })
     : operation === 'document_classification' || operation === 'document_grant'
     ? await client.rpc('manage_document_access', { operation, record_id: record || null, subject: subject || null, scope: scope || null, enabled })
     : operation === 'operational_classification'

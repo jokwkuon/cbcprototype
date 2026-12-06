@@ -4,14 +4,16 @@ import { MembershipForm } from '../../../../components/membership-form';
 import { Shell } from '../../../../components/shell';
 import { PageHeader } from '../../../../components/ui';
 import { crmContext } from '../../../../lib/crm-context';
-import { membershipOptions } from '../../../../lib/membership-data';
+import { membershipAccess, membershipOptions } from '../../../../lib/membership-data';
 import { validId } from '../../../../lib/crm-validation';
 
 export default async function RenewMembership({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!validId(id)) notFound();
   const { client, canWrite } = await crmContext();
-  if (!canWrite) return <Shell><PageHeader title="Renew membership" /><p>Read-only access.</p></Shell>;
+  const access=await membershipAccess(client);
+  if (!access.canView) return <Shell><PageHeader title="Renew membership" /><p role="status">Membership workspace access is not assigned. Contact an administrator.</p></Shell>;
+  if (!canWrite||!access.canCreate) return <Shell><PageHeader title="Renew membership" /><p>Read-only access.</p></Shell>;
 
   const [{ data, error }, { data: successor, error: successorError }, options] = await Promise.all([
     client.from('membership_details').select('contact_id,member_organization_id,member_name,organization_id,membership_type,industry')

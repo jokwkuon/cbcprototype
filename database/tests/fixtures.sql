@@ -36,4 +36,4 @@ insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
 select workspace.slug,p.id,case when p.role in ('admin','staff')
  then array['view','create','edit']::public.workspace_capability[]
  else array['view']::public.workspace_capability[] end
-from public.profiles p cross join (values ('operations'),('events')) workspace(slug) where p.is_active;
+from public.profiles p cross join (values ('operations'),('events'),('membership')) workspace(slug) where p.is_active;

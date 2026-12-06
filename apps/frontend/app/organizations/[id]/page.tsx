@@ -1,3 +1,4 @@
+import { ExtensionFields } from './extension-fields';
 import { DirectoryHistory } from "../../../components/directory-history";
 import { RelationshipQuickEdit } from "../../../components/relationship-quick-edit";
 import { RecordHeader } from "../../../components/record-header";
@@ -12,7 +13,7 @@ import { notFound } from "next/navigation";
 import { Shell } from "../../../components/shell";
 import { DetailFields } from "../../../components/fields";
 import { crmContext, ownerLabel } from "../../../lib/crm-context";
-export default async function Organization({ params }: { params: Promise<{ id: string }> }) {
+export default async function Organization({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{field?:string}> }) {
   const { id } = await params;
   const { client, canWrite } = await crmContext();
   const { data: org, error } = await client.from("organizations").select("*").eq("id", id).maybeSingle();
@@ -29,6 +30,7 @@ export default async function Organization({ params }: { params: Promise<{ id: s
       ["Primary Contact", primary ? <Link href={`/contacts/${primary.id}`}>{primary.first_name} {primary.last_name}</Link> : "Not selected"],
       ["Relationship Owner", owner], ["Relationship Status", org.relationship_status], ["Relationship Strength", org.relationship_strength], ["Priority Level", org.priority_level], ["Potential", org.potential], ["Estimated Opportunity", org.estimated_opportunity], ["Notes", org.notes],
     ]}/></section><section id="contacts" className="card p-6"><h2 className="mb-4 font-bold">Contacts</h2>{contacts?.map(contact => <div className="person-row" key={contact.id}><Link href={`/contacts/${contact.id}`}>{contact.first_name} {contact.last_name}</Link><small>{contact.title||contact.email||'Contact'}</small></div>)}{!contacts?.length && <p>No linked contacts.</p>}{canWrite && <Link className="mt-5 inline-block" href={`/contacts/new?organization=${id}`}>+ Add contact</Link>}</section></div>
+    <ExtensionFields organization={id} notice={(await searchParams).field}/>
     <DirectoryHistory kind="organization" id={id}/><RelatedActivities history={history} kind="organization" id={id} canWrite={canWrite}/><GivingHistory organization={id}/><OrganizationInterests organization={id}/><RelationshipContext organization={id}/>
     <RelatedPrograms organization={id}/>
   </Shell>;
