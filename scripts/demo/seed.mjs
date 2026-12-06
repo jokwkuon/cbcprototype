@@ -44,7 +44,7 @@ sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilitie
 for (const account of result.slice(0,5)) {
  const permissions=['admin','staff'].includes(account.role)?'{view,create,edit}':'{view}';
  sql(`insert into public.workspace_assignments(workspace_slug,user_id,capabilities)
- values ('operations','${uuid(account.id)}','${permissions}'),('events','${uuid(account.id)}','${permissions}')
+ values ('operations','${uuid(account.id)}','${permissions}'),('events','${uuid(account.id)}','${permissions}'),('membership','${uuid(account.id)}','${permissions}')
  on conflict do nothing;`);
 }
 for (const [name,scope] of [['leadership','leadership'],['scholarship','scholarship']]) {
