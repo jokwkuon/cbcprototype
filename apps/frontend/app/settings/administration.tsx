@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { AccountDirectory, PermissionPreset } from './account-directory';
 import { Delegation } from './delegation';
 import { RecordChoice } from './record-choice';
@@ -40,6 +41,7 @@ export async function Administration({ notice }: { notice?: string }) {
   const names = new Map(profiles.data.map(profile => [profile.id, profile.full_name]));
   return <section className="card home-panel my-5 administration" id="administration">
     <h2>Account administration</h2>
+    <Link className="button my-3" href="/settings/organization-fields">Organization fields</Link>
     {notice === 'failed' ? <p role="alert">The change could not be saved. Check the fields and your permissions.</p>
       : notice === 'sent' ? <p role="status">Invitation sent.</p>
       : notice === 'invited' ? <p role="status">Synthetic invitation created.</p>
