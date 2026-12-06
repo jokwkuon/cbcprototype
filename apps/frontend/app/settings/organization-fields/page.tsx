@@ -21,7 +21,7 @@ export default async function OrganizationFieldSettings({ searchParams }: {searc
         <h2>Add a field</h2>
         <form action={manageOrganizationField} className="flex flex-wrap items-end gap-3 mt-3">
           <label>Field label<input required name="label" maxLength={80}/></label>
-          <label>Field type<select name="kind">{Object.entries(fieldKinds).map(([kind,name])=><option key={kind} value={kind}>{name}</option>)}</select></label>
+          <label>Field type<select aria-label="Field type" name="kind">{Object.entries(fieldKinds).map(([kind,name])=><option key={kind} value={kind}>{name}</option>)}</select></label>
           <label>Display order<input name="position" type="number" defaultValue={0} min={0} max={999} required/></label>
           <button type="submit">Add field</button>
         </form>
